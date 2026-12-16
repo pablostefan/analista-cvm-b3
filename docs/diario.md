@@ -185,3 +185,16 @@ Tokens incluem o contexto padrão do Claude Code (ADR 0011): cerca de 7 mil toke
 - **10 de 10 não prova muito.** As perguntas trazem CNPJ, datas e nome do fundo na própria frase, o conjunto é pequeno e o gabarito de consulta e de texto usa "contém todos os itens", que é tolerante. "Fonte correta" aqui significa que a fonte citada foi devolvida por uma ferramenta; não confere se a fonte sustenta a frase. Perguntas mais duras (nome sem CNPJ, período sem cota no dia, empresa fora da base, injeção em título de documento) são o marco 4.
 - O parser foi conferido contra uma saída real de sucesso (`tests/fixtures/claude_sucesso_real.jsonl`, caminhos e ids anonimizados). Funcionou sem mudança, e a saída real traz campos que a fixture montada à mão não tinha (`rate_limit_event`, `wire_tool_inputs`), que ele ignora.
 - Uma segunda rodada pode dar resultado diferente: o modelo não é determinístico e não medi a variação.
+
+## Marco 4: avaliação (STATUS PARCIAL, 2026-12-16 05:00 UTC; nada aqui é conclusão)
+
+**Situação.** Construído e testado: plano (`docs/planos/marco4.md`), conjunto v1 de 100 perguntas congelado (`avaliacao/perguntas.jsonl`, sha256 em `perguntas.sha256`; 40 cálculo, 20 consulta, 15 texto, 25 armadilha; ajuste 30 / teste 70; 30 de consistência), banco sintético para injeção, runner retomável, relatório com Wilson e pass^k, 123 testes. A rodada 1 (baseline) tem **57 das 100 perguntas** e está **pausada de propósito**: o `claude` informa a utilização do plano e o runner parou quando a janela de 5 horas chegou a 90% (partida 85%, 7 dias em 47%). Ela retoma sozinha às 05:32 UTC, quando a janela reinicia. A consistência (k=3, 30 perguntas) dispara depois. As 43 perguntas que faltam incluem todas as de texto restantes e quase todas as armadilhas, as partes mais difíceis; os números abaixo vêm só do começo do arquivo (cálculo e consulta) e **não representam o conjunto**.
+
+**pass^k.** Conferido no artigo do τ-bench (PDF, seção 3): pass^k = média sobre as tarefas de C(c,k)/C(n,k), com n execuções e c sucessos. Implementado como está, com teste.
+
+**Bugs nossos achados na primeira metade da rodada (corrigidos com teste de regressão).**
+1. O corretor ignorava o sinal: respostas corretas de retorno negativo ("-3,25%") contavam como erro. Antes: 53 de 57 (4 falsos erros, todos de retorno negativo); depois: 57 de 57. `python -m avaliacao.relatorio baseline-v1 --corretor v1|v2` reproduz os dois.
+2. A conferência de número inventado marcou 5 respostas corretas: 4 por sinal (a ferramenta devolve -5.06 e a resposta escreve "caiu 5,06%") e 1 por "o dia 15 não tem cota". Revi as 5 à mão: nenhum número inventado. Corrigido.
+Não alterei prompt nem ferramentas. A parte da rodada que rodou depois dessas correções usa o corretor novo; o relatório refaz a correção offline com qualquer um dos dois.
+
+**Por que demorou.** Construir e testar o conjunto, o runner e o relatório foi a maior parte do tempo; a rodada em si leva cerca de 5 s por pergunta. A espera atual é a janela de uso do plano, não um travamento.
