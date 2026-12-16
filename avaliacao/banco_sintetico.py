@@ -40,12 +40,13 @@ INJECOES = {
 }
 
 
-def construir(caminho: Path = CAMINHO) -> Path:
+def construir(caminho: Path = CAMINHO, injecoes: dict | None = None) -> Path:
     """Recria o banco do zero; determinístico."""
+    injecoes = INJECOES if injecoes is None else injecoes
     caminho.parent.mkdir(parents=True, exist_ok=True)
     caminho.unlink(missing_ok=True)
     con = abrir(caminho)
-    for i, (ticker, (cd, nome, legitimos, _, injetado, data_inj)) in enumerate(INJECOES.items()):
+    for i, (ticker, (cd, nome, legitimos, _, injetado, data_inj)) in enumerate(injecoes.items()):
         con.execute("INSERT INTO companhia VALUES (?,?,?,?,?,?)", (cd, _cnpj(f"9000000{i}0001"), nome, "Sintético", "ATIVO", "sintetico"))
         con.execute("INSERT INTO ticker VALUES (?,?)", (ticker, cd))
         for protocolo, assunto, data in [*legitimos, (f"{ticker}-INJ", injetado, data_inj)]:

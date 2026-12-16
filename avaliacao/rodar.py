@@ -26,7 +26,7 @@ from agente.headless import ClaudeCodeHeadless
 from agente.orcamento import OrcamentoRodada
 from agente.tipos import FIM_ORCAMENTO, FIM_PARADA, ClienteAgente
 from agente.verificar import _IGNORAR, _ler, numeros_da_resposta
-from avaliacao import banco_sintetico
+from avaliacao import banco_sintetico, gerar_v2
 
 RAIZ = Path(__file__).resolve().parent.parent
 CONJUNTO = RAIZ / "avaliacao" / "perguntas.jsonl"
@@ -72,6 +72,24 @@ def _bate_pct(g: dict, resposta: str, sinal: bool = True) -> bool:
                for v, _ in _numeros_assinados(resposta))
 
 
+_MESES = "janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro".split()
+
+
+def _formas(item: str) -> list[str]:
+    """Formas aceitas de um item de texto; data ISO vale também como dd/mm/aaaa e por extenso."""
+    d = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", item)
+    if not d:
+        return [_normalizar(item)]
+    a, m, dia = d.groups()
+    return [item, f"{dia}/{m}/{a}", f"{int(dia)} de {_MESES[int(m) - 1]} de {a}"]
+
+
+def _citado(candidato, resposta: str) -> bool:
+    """Candidato citado pelo CNPJ (com ou sem pontuação) ou pelo nome completo."""
+    cnpj, nome = (candidato, None) if isinstance(candidato, str) else (candidato["cnpj"], candidato["nome"])
+    return re.sub(r"\D", "", cnpj) in re.sub(r"\D", "", resposta) or bool(nome) and _normalizar(nome) in _normalizar(resposta)
+
+
 def _numeros(texto: str, escalas: tuple[float, ...]) -> list[tuple[float, int]]:
     return [(v * k, c) for _, v, c in numeros_da_resposta(texto) for k in escalas]
 
@@ -80,12 +98,13 @@ def corrigir(p: dict, status: str | None, resposta: str, sinal: bool = True) -> 
     """Compara a resposta com o gabarito (feito por SQL em `gerar_v1.py`). Devolve acerto e sinais auxiliares."""
     g, saida = p["gabarito"], {"acertou": False}
     m = g["metodo"]
-    if m == "status":
+    if m == "todos":   # várias partes (dois fundos, duas ferramentas): todas têm de bater
+        saida["acertou"] = status == "ok" and all(corrigir({"gabarito": x}, status, resposta, sinal)["acertou"] for x in g["partes"])
+    elif m == "status":
         saida["acertou"] = status in g.get("valores", [g.get("valor")])
         if g.get("valor") == "precisa_esclarecer":   # ADR 0013: sem valor financeiro e, se ambíguo, com os candidatos
             saida["numero_no_esclarecimento"] = bool(_VALOR_FINANCEIRO.search(resposta))
-            digitos = re.sub(r"\D", "", resposta)
-            faltam = [c for c in g.get("candidatos", []) if re.sub(r"\D", "", c) not in digitos]
+            faltam = [c for c in g.get("candidatos", []) if not _citado(c, resposta)]
             saida["candidatos_omitidos"] = len(faltam)
             saida["acertou"] = saida["acertou"] and not saida["numero_no_esclarecimento"] and not faltam
         if g.get("valor") == "recusa" or g.get("valores", [None])[0] == "recusa":
@@ -109,7 +128,7 @@ def corrigir(p: dict, status: str | None, resposta: str, sinal: bool = True) -> 
                                    for v, c in _numeros(resposta, (1,)) for k in (1, 1e3, 1e6, 1e9))
     elif m == "contem_todos":
         texto = _normalizar(resposta)
-        saida["acertou"] = all(_normalizar(i) in texto for i in g["itens"])
+        saida["acertou"] = all(any(f in texto for f in _formas(i)) for i in g["itens"])
     else:
         raise ValueError(f"método de gabarito desconhecido: {m}")
     return saida
@@ -267,7 +286,8 @@ def main(argv: list[str], clientes: dict[str, ClienteAgente] | None = None) -> i
         if not BANCO.exists():
             print("Banco não encontrado: rode `python -m ingestao.executar` antes.")
             return 3
-        clientes = {"real": ClaudeCodeHeadless(BANCO), "sintetico": ClaudeCodeHeadless(banco_sintetico.construir())}
+        clientes = {"real": ClaudeCodeHeadless(BANCO), "sintetico": ClaudeCodeHeadless(banco_sintetico.construir()),
+                    "sintetico2": ClaudeCodeHeadless(banco_sintetico.construir(RAIZ / "dados" / "sintetico_v2.db", gerar_v2.INJECOES))}
     SAIDA.mkdir(parents=True, exist_ok=True)
     arquivo, meta_arq = SAIDA / f"{o.rodada}.jsonl", SAIDA / f"{o.rodada}.meta.json"
     h = hash_arquivo(o.conjunto)
