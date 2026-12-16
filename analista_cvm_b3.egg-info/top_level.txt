@@ -1,0 +1,3 @@
+agente
+ingestao
+mcp_server

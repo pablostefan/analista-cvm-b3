@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: analista-cvm-b3
+Version: 0.0.1
+Summary: Agente de IA sobre fundos e companhias abertas brasileiras, só com dados públicos.
+Requires-Python: >=3.11
+Provides-Extra: mcp
+Requires-Dist: mcp>=1.0; extra == "mcp"
+Provides-Extra: dev
+Requires-Dist: pytest>=8; extra == "dev"

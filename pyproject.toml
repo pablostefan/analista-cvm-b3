@@ -1,0 +1,21 @@
+[project]
+name = "analista-cvm-b3"
+version = "0.0.1"
+description = "Agente de IA sobre fundos e companhias abertas brasileiras, só com dados públicos."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.0"]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["ingestao", "mcp_server", "agente"]
