@@ -21,3 +21,8 @@ def percentual_do_cdi(retorno_fundo: float, cdi: float) -> float:
     if cdi == 0:
         raise ValueError("CDI acumulado igual a zero")
     return retorno_fundo / cdi
+
+
+def em_percentual(fracao: float) -> float:
+    """Fração em pontos percentuais, com 4 casas (0.1329 vira 13.29)."""
+    return round(fracao * 100, 4)

@@ -10,13 +10,13 @@ Projeto de portfólio: agente analista de fundos e ações brasileiros com dados
 - Poucos itens bons em vez de muitos: um marco bem fechado vale mais que três pela metade.
 
 ## Comandos
-- Ambiente: `uv venv --python 3.13 && uv pip install -e '.[dev]'`
-- Testes: `.venv/bin/pytest -q` (com cobertura: `--cov=ingestao --cov=mcp_server`)
+- Ambiente: `uv venv --python 3.13 && uv pip install -e '.[dev,mcp]'`
+- Testes: `.venv/bin/pytest -q` (com cobertura: `--cov=ingestao --cov=mcp_server`; o teste de ponta a ponta usa o banco real e é pulado se ele não existir)
 - Ingestão completa: `.venv/bin/python -m ingestao.executar --limpo` (mede e grava `dados/medicao_marco1.json`)
 
 ## Onde está cada coisa
 - `docs/fundamentos.md`: base teórica e limite regulatório (seguir antes de decidir arquitetura). `docs/avaliacao.md`: métricas e regras da avaliação (não mudar a régua depois de ver o resultado).
 - `docs/fontes.md`: formato real de cada fonte, conferido baixando. `docs/diario.md`: diário dos marcos.
-- `ingestao/`: download, parsers e carga no SQLite. `mcp_server/`: cálculos e servidor MCP. `agente/`, `avaliacao/`: marcos 3 e 4.
-- Cuidados que já mordemos: CSV da CVM é latin-1 e `;`; CNPJ vem com e sem pontuação (normalizar com `formatar_cnpj`); DFP tem escala (`MIL`) e versões; subclasses de fundo têm cota própria.
+- `ingestao/`: download, parsers e carga no SQLite. `mcp_server/`: `calculos.py` (números), `consultas.py` (lógica das ferramentas, sem SDK), `servidor.py` (registro fino), `medir.py` (latência). `agente/`, `avaliacao/`: marcos 3 e 4.
+- Cuidados que já mordemos: CSV da CVM é latin-1 e `;`; CNPJ vem com e sem pontuação (normalizar com `formatar_cnpj`); DFP tem escala (`MIL`) e versões; subclasses de fundo têm cota própria; SDK `mcp` é a 2.x (`MCPServer`, não `FastMCP`); o lucro líquido da DRE não é sempre a conta 3.11 (ver diário, marco 2); o gabarito de rentabilidade tem de usar a regra de datas efetivas de `consultas.py`.
 - Textos para LinkedIn: usar as skills `linkedin-voz-do-pablo`, `linkedin-posts` e `linkedin-escrita-humana`, e só com os números do diário.

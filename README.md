@@ -2,7 +2,7 @@
 
 Agente de IA que responde perguntas sobre fundos e companhias abertas brasileiras usando só dados públicos da CVM, da B3 e do Banco Central. Todo número é calculado por ferramenta e toda resposta cita a fonte.
 
-> **Status:** marco 1 de 8 concluído (dados). O agente ainda não existe: hoje o repositório entrega a ingestão, o banco local e os cálculos. Veja o [diário](docs/diario.md).
+> **Status:** marcos 1 e 2 de 8 concluídos (dados e servidor MCP com 5 ferramentas). O agente ainda não existe: hoje o repositório entrega a ingestão, o banco local, os cálculos e as ferramentas. Veja o [diário](docs/diario.md).
 
 ## O que ele faz
 - Responde perguntas em português com fonte citada
@@ -24,7 +24,7 @@ flowchart LR
 | Pasta | Papel | Marco |
 |---|---|---|
 | `ingestao/` | baixa os arquivos públicos, normaliza e carrega no SQLite, medindo cobertura e tempo | 1 (pronto) |
-| `mcp_server/` | cálculos determinísticos e servidor MCP | cálculos prontos; servidor no 2 |
+| `mcp_server/` | cálculos determinísticos, funções das ferramentas e servidor MCP (somente leitura) | 2 (pronto) |
 | `agente/` | laço do agente, saída com fonte, recusa | 3 |
 | `avaliacao/` | perguntas com gabarito e script de avaliação | 4 |
 
@@ -40,6 +40,8 @@ Por que o projeto é desenhado assim, com as fontes de cada decisão: [docs/fund
 | 1. Dados | Fundos / cotas carregados | 50 fundos, 11.736 cotas (2026-01-02 a 2026-12-11) |
 | 1. Dados | Companhias com DFP / tickers com cotações | 10 de 10 / 10 de 10 (238 pregões cada) |
 | 1. Dados | Testes | 22 passando, 69% de cobertura de linhas |
+| 2. Ferramentas MCP | Ferramentas / testes / cobertura de linhas | 5 / 67 passando / 82% (`consultas.py` 99%) |
+| 2. Ferramentas MCP | Latência por chamada via stdio (mediana, banco real) | 1,0 a 1,5 ms; início do servidor 616 ms |
 | 3. Agente, 4. Avaliação | Acerto, citação correta, números inventados | (a medir) |
 | 7. Custo e latência | R$ por pergunta, tempo médio | (a medir) |
 
@@ -47,11 +49,11 @@ Como cada número foi medido, e o que deu errado no caminho: [docs/diario.md](do
 
 ## Como rodar
 
-Requer [uv](https://docs.astral.sh/uv/) e Python 3.11 ou mais novo. Não precisa de chave de API.
+Requer [uv](https://docs.astral.sh/uv/) e Python 3.12 ou mais novo. Não precisa de chave de API.
 
 ```bash
 uv venv --python 3.13
-uv pip install -e '.[dev]'
+uv pip install -e '.[dev,mcp]'
 .venv/bin/pytest -q
 ```
 
@@ -62,6 +64,18 @@ Carga completa dos dados (baixa cerca de 270 MB para `dados/brutos/`, que não v
 ```
 
 Sem `--limpo`, o que já foi baixado é reaproveitado. Cada etapa também roda sozinha: `python -m ingestao.baixar_cvm`, `ingestao.baixar_cdi`, `ingestao.carregar_fundos`, `ingestao.carregar_companhias`, `ingestao.cotahist`. A medição fica em `dados/medicao_marco1.json`.
+
+Servidor MCP (stdio), depois da carga. Aponta para `dados/analista.db`, ou para o arquivo da variável `ANALISTA_DB`:
+
+```bash
+.venv/bin/python -m mcp_server.servidor
+```
+
+Ferramentas, todas somente leitura e com `fonte` na saída: `buscar_fundo`, `rentabilidade_periodo`, `comparar_com_cdi`, `dados_companhia`, `buscar_documento`. Para medir a latência de cada uma (grava `dados/medicao_marco2.json`):
+
+```bash
+.venv/bin/python -m mcp_server.medir
+```
 
 Exemplo de consulta ao banco:
 

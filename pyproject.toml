@@ -2,11 +2,11 @@
 name = "analista-cvm-b3"
 version = "0.0.1"
 description = "Agente de IA sobre fundos e companhias abertas brasileiras, só com dados públicos."
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = []
 
 [project.optional-dependencies]
-mcp = ["mcp>=1.0"]
+mcp = ["mcp>=2.3,<3"]
 dev = ["pytest>=8", "pytest-cov>=5"]
 
 [tool.pytest.ini_options]
