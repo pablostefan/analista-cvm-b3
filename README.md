@@ -30,7 +30,7 @@ flowchart LR
 
 Fontes, formatos e armadilhas de cada arquivo: [docs/fontes.md](docs/fontes.md).
 
-Por que o projeto é desenhado assim, com as fontes de cada decisão: [docs/fundamentos.md](docs/fundamentos.md). Como o agente será medido (métricas e regras fixadas antes do resultado): [docs/avaliacao.md](docs/avaliacao.md).
+Por que o projeto é desenhado assim, com as fontes de cada decisão: [docs/fundamentos.md](docs/fundamentos.md). Decisões registradas uma a uma (contexto, alternativas, base): [docs/decisoes/](docs/decisoes/README.md). Como o projeto é construído com assistência de IA: [docs/processo.md](docs/processo.md). Como o agente será medido (métricas e regras fixadas antes do resultado): [docs/avaliacao.md](docs/avaliacao.md).
 
 ## Resultados
 

@@ -16,6 +16,7 @@ Projeto de portfólio: agente analista de fundos e ações brasileiros com dados
 
 ## Onde está cada coisa
 - `docs/fundamentos.md`: base teórica e limite regulatório (seguir antes de decidir arquitetura). `docs/avaliacao.md`: métricas e regras da avaliação (não mudar a régua depois de ver o resultado).
+- `docs/decisoes/README.md`: registro de decisões (ADR); decisão nova ou que muda uma antiga vira ADR novo. `docs/processo.md`: processo de trabalho com IA.
 - `docs/fontes.md`: formato real de cada fonte, conferido baixando. `docs/diario.md`: diário dos marcos.
 - `ingestao/`: download, parsers e carga no SQLite. `mcp_server/`: `calculos.py` (números), `consultas.py` (lógica das ferramentas, sem SDK), `servidor.py` (registro fino), `medir.py` (latência). `agente/`, `avaliacao/`: marcos 3 e 4.
 - Cuidados que já mordemos: CSV da CVM é latin-1 e `;`; CNPJ vem com e sem pontuação (normalizar com `formatar_cnpj`); DFP tem escala (`MIL`) e versões; subclasses de fundo têm cota própria; SDK `mcp` é a 2.x (`MCPServer`, não `FastMCP`); o lucro líquido da DRE não é sempre a conta 3.11 (ver diário, marco 2); o gabarito de rentabilidade tem de usar a regra de datas efetivas de `consultas.py`.
