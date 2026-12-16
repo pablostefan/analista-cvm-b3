@@ -13,7 +13,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from avaliacao.rodar import SAIDA, carregar, CONJUNTO
+from avaliacao.rodar import SAIDA, carregar, CONJUNTO, regradear
 
 TIPOS = ["calculo", "consulta", "texto", "armadilha"]
 
@@ -40,8 +40,13 @@ def pass_at_k(sucessos: list[int], n: int, k: int) -> float:
     return 1 - sum(math.comb(n - c, k) / math.comb(n, k) for c in sucessos) / len(sucessos)
 
 
-def ler(rodada: str) -> list[dict]:
-    return [json.loads(l) for l in (SAIDA / f"{rodada}.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+def ler(rodada: str, perguntas: dict[str, dict] | None = None, corretor: str = "gravado") -> list[dict]:
+    """Linhas da rodada. `corretor`: gravado (como foi corrigido na hora), v1 (corretor sem sinal) ou v2 (atual), os dois últimos
+    refeitos offline a partir das respostas gravadas."""
+    linhas = [json.loads(l) for l in (SAIDA / f"{rodada}.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    if corretor == "gravado":
+        return linhas
+    return [regradear(l, perguntas[l["id"]], sinal=(corretor == "v2")) for l in linhas]
 
 
 def prop(c: int, n: int) -> dict:
@@ -82,8 +87,8 @@ def metricas(linhas: list[dict], perguntas: dict[str, dict]) -> dict:
     return out
 
 
-def consistencia(rodadas: list[str], perguntas: dict[str, dict]) -> dict:
-    por = [{l["id"]: l for l in ler(r)} for r in rodadas]
+def consistencia(rodadas: list[str], perguntas: dict[str, dict], corretor: str = "v2") -> dict:
+    por = [{l["id"]: l for l in ler(r, perguntas, corretor)} for r in rodadas]
     ids = sorted(set.intersection(*[set(p) for p in por]))
     n = len(rodadas)
     suc = [sum(1 for p in por if p[i]["acertou"]) for i in ids]
@@ -101,13 +106,14 @@ def main(argv: list[str]) -> int:
     a.add_argument("--conjunto", type=Path, default=CONJUNTO)
     a.add_argument("--split", default="todos", choices=["todos", "teste", "ajuste"])
     a.add_argument("--consistencia", nargs="*", default=[])
+    a.add_argument("--corretor", default="v2", choices=["gravado", "v1", "v2"], help="v1 = corretor sem sinal (antes), v2 = atual")
     a.add_argument("--json", type=Path)
     o = a.parse_args(argv)
     perguntas = {p["id"]: p for p in carregar(o.conjunto)}
-    linhas = [l for l in ler(o.rodada) if o.split == "todos" or l["split"] == o.split]
+    linhas = [l for l in ler(o.rodada, perguntas, o.corretor) if o.split == "todos" or l["split"] == o.split]
     m = metricas(linhas, perguntas)
     if o.consistencia:
-        m["consistencia"] = consistencia(o.consistencia, perguntas)
+        m["consistencia"] = consistencia(o.consistencia, perguntas, o.corretor)
     print(f"Rodada {o.rodada} ({o.split}): {m['n']} perguntas, {m['rodadas_sem_resposta']} sem resposta entregue")
     for nome, v in m["por_tipo"].items():
         print(f"  {nome:10s} acerto {fmt(v['acerto'])}; citação {fmt(v['citacao_correta'])}; marcadas {v['com_numero_marcado']['c']}; "
