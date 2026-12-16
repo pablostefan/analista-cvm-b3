@@ -233,7 +233,7 @@ def ja_rodadas(arquivo: Path) -> set[str]:
 
 def _acima(limite_uso: dict, parar_em: float) -> bool:
     c, s = limite_uso.get("cinco_horas"), limite_uso.get("sete_dias")
-    return (c is not None and c >= parar_em) or (s is not None and s >= 0.97) or limite_uso.get("status") not in (None, "allowed")
+    return (c is not None and c >= parar_em) or (s is not None and s >= 0.97) or limite_uso.get("status") not in (None, "allowed", "allowed_warning")
 
 
 async def rodar(clientes: dict[str, ClienteAgente], perguntas: list[dict], orcamento: OrcamentoRodada, arquivo: Path, rodada: str,

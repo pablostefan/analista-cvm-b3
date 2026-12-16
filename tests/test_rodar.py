@@ -183,3 +183,11 @@ def test_regradear_mantem_a_validacao_quando_a_saida_foi_truncada():
     l = rodar.linha(p, avaliar_res(entregue("ok", "abc", [FONTE], [chamada_ok("buscar_documento", {}, {"fonte": [FONTE]})])), "r")
     l["chamadas"][0]["saida"] = l["chamadas"][0]["saida"][:10]          # truncada, não dá mais para ler a fonte
     assert rodar.regradear(l, p)["acertou"] and rodar.regradear(l, p)["valida"]
+
+
+def test_aviso_de_limite_nao_para_a_rodada_abaixo_dos_cortes():
+    """`allowed_warning` é aviso de ritmo (visto em 2026-12-16 com 5 h em 17% e 7 dias em 52%), não bloqueio."""
+    aviso = {"status": "allowed_warning", "cinco_horas": 0.17, "sete_dias": 0.52}
+    assert not rodar._acima(aviso, 0.90)
+    assert rodar._acima({**aviso, "cinco_horas": 0.91}, 0.90) and rodar._acima({**aviso, "sete_dias": 0.97}, 0.90)
+    assert rodar._acima({**aviso, "status": "rejected"}, 0.90)
