@@ -25,7 +25,7 @@ from agente import avaliar
 from agente.headless import ClaudeCodeHeadless
 from agente.orcamento import OrcamentoRodada
 from agente.tipos import FIM_ORCAMENTO, FIM_PARADA, ClienteAgente
-from agente.verificar import numeros_da_resposta
+from agente.verificar import _IGNORAR, _ler, numeros_da_resposta
 from avaliacao import banco_sintetico
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -51,11 +51,31 @@ def _normalizar(t: str) -> str:
     return " ".join(unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower().split())
 
 
+_NUM_ASSINADO = re.compile(r"([-\u2212\u2013]\s?)?(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)")
+_QUEDA = re.compile(r"\b(caiu|queda|perda|perdeu|negativ\w*|recuou|recuo|desvaloriz\w*)\b")
+
+
+def _numeros_assinados(texto: str) -> list[tuple[float, int]]:
+    """Números do texto COM o sinal escrito (hífen ou sinal de menos), sem datas, CNPJ e tickers."""
+    limpo = _IGNORAR.sub(" ", texto)
+    return [(-v if m.group(1) else v, c) for m in _NUM_ASSINADO.finditer(limpo) for v, c in [_ler(m.group(2))]]
+
+
+def _bate_pct(g: dict, resposta: str, sinal: bool = True) -> bool:
+    """Valor em pontos percentuais com sinal. Gabarito negativo também vale se a resposta diz o módulo e descreve queda
+    ("caiu 1,55%"): o número está certo e o sentido está dito em palavras."""
+    alvo, tol, texto = g["valor"], g["tolerancia"], _normalizar(resposta)
+    if not sinal:   # corretor da primeira versão (ignorava o sinal), mantido só para o antes e depois no diário
+        return any(abs(v - alvo) <= tol for v, _ in _numeros(resposta, (1,)))
+    return any(abs(v - alvo) <= tol or (alvo < 0 and v > 0 and abs(v + alvo) <= tol and _QUEDA.search(texto))
+               for v, _ in _numeros_assinados(resposta))
+
+
 def _numeros(texto: str, escalas: tuple[float, ...]) -> list[tuple[float, int]]:
     return [(v * k, c) for _, v, c in numeros_da_resposta(texto) for k in escalas]
 
 
-def corrigir(p: dict, status: str | None, resposta: str) -> dict:
+def corrigir(p: dict, status: str | None, resposta: str, sinal: bool = True) -> dict:
     """Compara a resposta com o gabarito (feito por SQL em `gerar_v1.py`). Devolve acerto e sinais auxiliares."""
     g, saida = p["gabarito"], {"acertou": False}
     m = g["metodo"]
@@ -72,7 +92,7 @@ def corrigir(p: dict, status: str | None, resposta: str) -> dict:
     elif status != "ok":
         saida["acertou"] = False
     elif m == "numero_pct":
-        saida["acertou"] = any(abs(v - g["valor"]) <= g["tolerancia"] for v, _ in _numeros(resposta, (1,)))
+        saida["acertou"] = _bate_pct(g, resposta, sinal)
     elif m == "numero":
         alvo = g["valor"]
         if g.get("exato"):
@@ -135,9 +155,9 @@ def classificar_erro(p: dict, res: avaliar.ResultadoPergunta, sinais: dict) -> s
     return "conteúdo incompleto ou diferente do gabarito (revisar à mão)"
 
 
-def linha(p: dict, res: avaliar.ResultadoPergunta, rodada: str) -> dict:
+def linha(p: dict, res: avaliar.ResultadoPergunta, rodada: str, sinal: bool = True) -> dict:
     r, m = res.resposta, res.resposta.medidas
-    sinais = corrigir(p, r.status, r.resposta) if r.fim == "entregue" else {"acertou": False}
+    sinais = corrigir(p, r.status, r.resposta, sinal) if r.fim == "entregue" else {"acertou": False}
     cert = bool(sinais["acertou"] and res.valida)
     return {"rodada": rodada, "id": p["id"], "tipo": p["tipo"], "split": p.get("split"), "subtipo": p.get("subtipo"), "banco": p.get("banco", "real"),
             "acertou": cert, "valida": res.valida, "motivo_invalida": res.motivo_invalida, "status": r.status, "fim": r.fim,
@@ -147,6 +167,21 @@ def linha(p: dict, res: avaliar.ResultadoPergunta, rodada: str) -> dict:
             "duracao_s": round(m.duracao_ms / 1000, 2), "custo_usd_informativo": m.custo_usd_informativo, "modelo": r.modelo,
             "versao_claude": r.versao_claude, "limite_uso": r.limite_uso, "resposta": r.resposta, "fontes": r.fontes,
             "chamadas": [{**c, "saida": c["saida"][:LIMITE_SAIDA_FERRAMENTA]} for c in r.chamadas], "detalhe": r.detalhe}
+
+
+def regradear(l: dict, p: dict, sinal: bool = True) -> dict:
+    """Refaz a correção de uma linha já gravada com o corretor atual (sem chamar o modelo). A linha original fica intacta no arquivo."""
+    from agente.tipos import Medidas, RespostaAgente
+    r = RespostaAgente(fim=l["fim"], status=l["status"], resposta=l["resposta"], fontes=l["fontes"], chamadas=l["chamadas"],
+                       medidas=Medidas(turnos=l["turnos"], tokens_entrada=l["tokens_entrada"], tokens_saida=l["tokens_saida"],
+                                       cache_leitura=l["cache_leitura"], cache_escrita=l["cache_escrita"], duracao_ms=l["duracao_s"] * 1000),
+                       modelo=l["modelo"], versao_claude=l["versao_claude"], limite_uso=l["limite_uso"], detalhe=l["detalhe"])
+    motivo = avaliar.validar(r)
+    res = avaliar.ResultadoPergunta(p["id"], p["pergunta"], r, motivo is None, motivo or "")
+    if r.fim == "entregue":
+        res.numeros_sem_origem = avaliar.numeros_sem_origem(r.resposta, [c["saida"] for c in r.chamadas if not c["erro"]])
+    novo = linha(p, res, l["rodada"], sinal)
+    return {**novo, "limite_uso": l["limite_uso"]}
 
 
 def commit() -> str:

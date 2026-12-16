@@ -153,3 +153,19 @@ def test_selecao_por_divisao_e_consistencia():
     assert [p["id"] for p in rodar.selecionar(ps, "teste", None, False)] == ["a", "b"]
     assert [p["id"] for p in rodar.selecionar(ps, "teste", None, True)] == ["a"]
     assert [p["id"] for p in rodar.selecionar(ps, "todos", {"c"}, False)] == ["c"]
+
+
+def test_retorno_negativo_exige_o_sinal_ou_a_palavra_de_queda():
+    """Regressão da rodada 1: o corretor ignorava o sinal e deu como erro respostas '-3,25%' corretas."""
+    g = {"metodo": "numero_pct", "valor": -3.25, "tolerancia": 0.01}
+    assert acertou(g, "ok", "teve rentabilidade de -3,25%.") and acertou(g, "ok", "rentabilidade de −3,25%") and acertou(g, "ok", "O fundo caiu 3,25%.")
+    assert not acertou(g, "ok", "O fundo rendeu 3,25%.") and not acertou(g, "ok", "rendeu 3,25% no período")
+    pos = {"metodo": "numero_pct", "valor": 4.567, "tolerancia": 0.01}
+    assert not acertou(pos, "ok", "perdeu -4,57%") and acertou(pos, "ok", "rendeu 4,57%") and acertou(pos, "ok", "de 2026-01-05 a 2026-02-01 rendeu 4,57%")
+
+
+def test_regradear_refaz_a_correcao_sem_chamar_o_modelo():
+    p = P({"metodo": "numero_pct", "valor": -3.25, "tolerancia": 0.01}, ferramenta="rentabilidade_periodo")
+    r = entregue("ok", "Rentabilidade de -3,25%.", [FONTE], [chamada_ok("rentabilidade_periodo", {}, {"retorno_pct": -3.25, "fonte": [FONTE]})])
+    l = rodar.linha(p, avaliar_res(r), "r")
+    assert l["acertou"] and rodar.regradear({**l, "acertou": False, "erro": "x"}, p)["acertou"]
