@@ -7,7 +7,9 @@ resultados passa; por isso o diário revisa à mão o que a heurística marca e 
 """
 import re
 
-_IGNORAR = re.compile(r"\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4}|\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}")
+# Datas (ISO, dd/mm/aaaa, dd/mm), CNPJ, ticker (PETR4), faixa de anos (2027-2031) e trimestre (3T26) não são números de valor.
+_IGNORAR = re.compile(r"\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4}|\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}"
+                      r"|\b\d{2}/\d{2}\b|\b[A-Z]{4}\d{1,2}\b|\b\d{4}-\d{4}\b|\b\d[TQ]\d{2}\b")
 _NUMERO_TEXTO = re.compile(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?")
 _NUMERO_JSON = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?")
 _ESCALAS = (1, 100, 1e-3, 1e-6, 1e-9, 1e-12)

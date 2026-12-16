@@ -23,3 +23,10 @@ def test_numeros_que_vem_de_ferramenta_passam(resposta):
 ])
 def test_numero_sem_origem_e_apontado(resposta, esperado):
     assert numeros_sem_origem(resposta, RES) == esperado
+
+
+def test_ticker_data_curta_faixa_de_anos_e_trimestre_nao_sao_numeros():
+    """Regressão da primeira rodada real: 3 respostas corretas foram marcadas por causa de PETR4, 05/02 e 2027-2031."""
+    texto = "PETR4 e VALE3: em 05/02 e 23/02, no 3T26, o Plano de Negócios 2027-2031. Lucro de 10,00."
+    assert numeros_sem_origem(texto, ['{"lucro": 10.0}']) == []
+    assert numeros_sem_origem("Lucro de 11,00.", ['{"lucro": 10.0}']) == ["11,00"]
