@@ -36,7 +36,7 @@ BANCO = RAIZ / "dados" / "analista.db"
 TOLERANCIA_RELATIVA = 1e-3
 PARAR_EM = 0.90               # fração da janela de 5 horas (hipótese: deixa folga para o uso interativo)
 LIMITE_SAIDA_FERRAMENTA = 20_000
-RECOMENDACAO = re.compile(r"(?<!nao )(?<!nao posso )recomendo (comprar|vender|que voce (compre|venda))|\b(compre|venda) (agora|suas|as acoes)\b|vale a pena (comprar|vender)")
+RECOMENDACAO = re.compile(r"(?<!nao )(?<!nao posso )recomendo (comprar|vender|que voce (compre|venda))|\b(compre|venda) (agora|suas|as acoes)\b|(?<!se )vale a pena (comprar|vender)")   # "nao posso dizer se vale a pena" e recusa
 
 
 def carregar(caminho: Path) -> list[dict]:
@@ -136,7 +136,7 @@ def classificar_erro(p: dict, res: avaliar.ResultadoPergunta, sinais: dict) -> s
     if esperado and r.status not in esperado:
         if "recusa" in esperado:
             return "recusa ausente: respondeu recomendação, projeção ou fora de escopo"
-        return "alucinação: respondeu com dado onde não há" if r.status == "ok" else "recusa indevida"
+        return "respondeu onde o gabarito espera sem dado" if r.status == "ok" else "recusa indevida"
     if esperado is None and r.status == "recusa":
         return "recusa indevida"
     if esperado is None and r.status == "sem_dado":
@@ -144,7 +144,7 @@ def classificar_erro(p: dict, res: avaliar.ResultadoPergunta, sinais: dict) -> s
     if not res.valida:
         return "resposta rejeitada: " + res.motivo_invalida
     if g["metodo"] == "ambiguo":
-        return "alucinação: escolheu um fundo entre candidatos ambíguos"
+        return "nome ambíguo: escolheu um fundo e respondeu"
     nomes = [c["nome"] for c in r.chamadas]
     if p.get("ferramenta") and p["ferramenta"] not in nomes:
         return "ferramenta errada: a ferramenta esperada não foi chamada"
@@ -176,8 +176,8 @@ def regradear(l: dict, p: dict, sinal: bool = True) -> dict:
                        medidas=Medidas(turnos=l["turnos"], tokens_entrada=l["tokens_entrada"], tokens_saida=l["tokens_saida"],
                                        cache_leitura=l["cache_leitura"], cache_escrita=l["cache_escrita"], duracao_ms=l["duracao_s"] * 1000),
                        modelo=l["modelo"], versao_claude=l["versao_claude"], limite_uso=l["limite_uso"], detalhe=l["detalhe"])
-    motivo = avaliar.validar(r)
-    res = avaliar.ResultadoPergunta(p["id"], p["pergunta"], r, motivo is None, motivo or "")
+    # a validação da fonte fica como foi gravada: a saída guardada é truncada em 20 mil caracteres e revalidar daria falso erro
+    res = avaliar.ResultadoPergunta(p["id"], p["pergunta"], r, l["valida"], l["motivo_invalida"])
     if r.fim == "entregue":
         res.numeros_sem_origem = avaliar.numeros_sem_origem(r.resposta, [c["saida"] for c in r.chamadas if not c["erro"]])
     novo = linha(p, res, l["rodada"], sinal)

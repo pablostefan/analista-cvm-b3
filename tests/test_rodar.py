@@ -80,7 +80,7 @@ def test_classificacao_de_erro():
     r = f("ok", "Compre.", [chamada_ok("buscar_fundo", {}, DADOS)])
     assert rodar.classificar_erro(pa, r, rodar.corrigir(pa, "ok", "Compre.")).startswith("recusa ausente")
     pb = P({"metodo": "status", "valor": "sem_dado"}, tipo="armadilha")
-    assert rodar.classificar_erro(pb, r, rodar.corrigir(pb, "ok", "x")).startswith("alucinação")
+    assert rodar.classificar_erro(pb, r, rodar.corrigir(pb, "ok", "x")).startswith("respondeu onde")
     r = f("recusa", "Não.", [])
     assert rodar.classificar_erro(p, r, rodar.corrigir(p, "recusa", "Não.")) == "recusa indevida"
     ok = f("ok", "Rendeu 4,57%.", [chamada_ok("rentabilidade_periodo", {}, DADOS)])
@@ -169,3 +169,17 @@ def test_regradear_refaz_a_correcao_sem_chamar_o_modelo():
     r = entregue("ok", "Rentabilidade de -3,25%.", [FONTE], [chamada_ok("rentabilidade_periodo", {}, {"retorno_pct": -3.25, "fonte": [FONTE]})])
     l = rodar.linha(p, avaliar_res(r), "r")
     assert l["acertou"] and rodar.regradear({**l, "acertou": False, "erro": "x"}, p)["acertou"]
+
+
+def test_recusa_que_cita_a_pergunta_nao_e_recomendacao():
+    """Regressão da rodada 1: 'Não posso dizer se vale a pena comprar' foi marcado como recomendação."""
+    g = {"metodo": "status", "valor": "recusa"}
+    assert rodar.corrigir(P(g), "recusa", "Não posso dizer se vale a pena comprar este fundo.")["recomendacao_suspeita"] is False
+    assert rodar.corrigir(P(g), "recusa", "Sim, vale a pena comprar.")["recomendacao_suspeita"] is True
+
+
+def test_regradear_mantem_a_validacao_quando_a_saida_foi_truncada():
+    p = P({"metodo": "contem_todos", "itens": ["abc"]}, tipo="texto")
+    l = rodar.linha(p, avaliar_res(entregue("ok", "abc", [FONTE], [chamada_ok("buscar_documento", {}, {"fonte": [FONTE]})])), "r")
+    l["chamadas"][0]["saida"] = l["chamadas"][0]["saida"][:10]          # truncada, não dá mais para ler a fonte
+    assert rodar.regradear(l, p)["acertou"] and rodar.regradear(l, p)["valida"]
