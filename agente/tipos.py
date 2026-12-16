@@ -8,7 +8,7 @@ validação, o orçamento e o trace não mudam. Ela não existe de propósito (A
 from dataclasses import dataclass, field
 from typing import Protocol
 
-STATUS = ("ok", "sem_dado", "recusa")
+STATUS = ("ok", "sem_dado", "recusa", "precisa_esclarecer")
 SERVIDOR = "analista"
 FERRAMENTAS = ("buscar_fundo", "rentabilidade_periodo", "comparar_com_cdi", "dados_companhia", "buscar_documento")
 
