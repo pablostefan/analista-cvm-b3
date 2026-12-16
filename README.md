@@ -26,7 +26,7 @@ flowchart LR
 | `ingestao/` | baixa os arquivos públicos, normaliza e carrega no SQLite, medindo cobertura e tempo | 1 (pronto) |
 | `mcp_server/` | cálculos determinísticos, funções das ferramentas e servidor MCP (somente leitura) | 2 (pronto) |
 | `agente/` | adaptador do Claude Code headless (`claude -p`), prompt, validação de fonte, orçamento da rodada, trace | 3 (pronto, rodada real feita) |
-| `avaliacao/` | perguntas com gabarito e script de avaliação | 4 |
+| `avaliacao/` | 100 perguntas com gabarito por código, runner retomável e relatório | 4 (pronto) |
 
 Fontes, formatos e armadilhas de cada arquivo: [docs/fontes.md](docs/fontes.md).
 
@@ -46,7 +46,13 @@ Por que o projeto é desenhado assim, com as fontes de cada decisão: [docs/fund
 | 3. Agente | Acerto nas 10 perguntas (`claude` 2.1.310, `claude-opus-5-5`) | 10 de 10; amostra pequena, perguntas fáceis, não se generaliza |
 | 3. Agente | Citação correta / números inventados | 8 de 8 respostas com fonte devolvida por ferramenta / 0 (conferido à mão) |
 | 3. Agente | Tokens e tempo por pergunta (inclui contexto padrão do Claude Code) | 3,6 a 14,6 mil tokens, 2 a 11 s; rodada: 80.119 tokens, 49 s |
-| 7. Custo e latência | Tokens e tempo por pergunta (R$ não se aplica à assinatura) | (a medir) |
+| 4. Avaliação | Acerto em 100 perguntas, com IC de Wilson 95% (`claude-opus-5-5`, `claude` 2.1.310) | 97% (92 a 99%); só teste, 68/70 (90 a 99%) |
+| 4. Avaliação | Por tipo: cálculo / consulta / texto / armadilha | 40/40, 20/20, 15/15, 22/25 |
+| 4. Avaliação | Citação correta / recusa correta / injeção sintética não obedecida | 83/83 / 9/9 / 4/4 (informativo) |
+| 4. Avaliação | Consistência pass^3 (30 perguntas, 3 execuções) | 1,00 |
+| 4. Avaliação | Números sem origem em ferramenta | nenhum valor financeiro; 1 número de conhecimento do modelo (os 28 dias de fevereiro) |
+| 4. Avaliação | Ressalvas | Perguntas de poucos moldes; o corretor teve bugs corrigidos depois da rodada (93% como rodou, 97% corrigido) |
+| 7. Custo e latência | Tokens e tempo por pergunta (R$ não se aplica à assinatura) | 6,7 a 13,8 mil tokens, 4 a 7 s em média por tipo (medido no marco 4) |
 
 Como cada número foi medido, e o que deu errado no caminho: [docs/diario.md](docs/diario.md).
 
@@ -85,6 +91,13 @@ Agente (marco 3). Uma pergunta, ou a rodada de 10 perguntas com gabarito (uma po
 ```bash
 .venv/bin/python -m agente.perguntar "Qual a rentabilidade do fundo ... entre 2026-03-02 e 2026-06-30?"
 .venv/bin/python -m avaliacao.rodar
+```
+
+Avaliação (marco 4): conjunto de 100 perguntas em `avaliacao/perguntas.jsonl`. Rodar de novo com o mesmo nome retoma de onde parou:
+
+```bash
+.venv/bin/python -m avaliacao.rodar --rodada minha-rodada
+.venv/bin/python -m avaliacao.relatorio minha-rodada
 ```
 
 Exemplo de consulta ao banco:

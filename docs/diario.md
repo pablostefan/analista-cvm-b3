@@ -186,7 +186,7 @@ Tokens incluem o contexto padrão do Claude Code (ADR 0011): cerca de 7 mil toke
 - O parser foi conferido contra uma saída real de sucesso (`tests/fixtures/claude_sucesso_real.jsonl`, caminhos e ids anonimizados). Funcionou sem mudança, e a saída real traz campos que a fixture montada à mão não tinha (`rate_limit_event`, `wire_tool_inputs`), que ele ignora.
 - Uma segunda rodada pode dar resultado diferente: o modelo não é determinístico e não medi a variação.
 
-## Marco 4: avaliação (STATUS PARCIAL, 2026-12-16 05:00 UTC; nada aqui é conclusão)
+## Marco 4: avaliação (status parcial de 05:00 UTC, superado pelo resultado final abaixo)
 
 **Situação.** Construído e testado: plano (`docs/planos/marco4.md`), conjunto v1 de 100 perguntas congelado (`avaliacao/perguntas.jsonl`, sha256 em `perguntas.sha256`; 40 cálculo, 20 consulta, 15 texto, 25 armadilha; ajuste 30 / teste 70; 30 de consistência), banco sintético para injeção, runner retomável, relatório com Wilson e pass^k, 123 testes. A rodada 1 (baseline) tem **57 das 100 perguntas** e está **pausada de propósito**: o `claude` informa a utilização do plano e o runner parou quando a janela de 5 horas chegou a 90% (partida 85%, 7 dias em 47%). Ela retoma sozinha às 05:32 UTC, quando a janela reinicia. A consistência (k=3, 30 perguntas) dispara depois. As 43 perguntas que faltam incluem todas as de texto restantes e quase todas as armadilhas, as partes mais difíceis; os números abaixo vêm só do começo do arquivo (cálculo e consulta) e **não representam o conjunto**.
 
@@ -198,3 +198,59 @@ Tokens incluem o contexto padrão do Claude Code (ADR 0011): cerca de 7 mil toke
 Não alterei prompt nem ferramentas. A parte da rodada que rodou depois dessas correções usa o corretor novo; o relatório refaz a correção offline com qualquer um dos dois.
 
 **Por que demorou.** Construir e testar o conjunto, o runner e o relatório foi a maior parte do tempo; a rodada em si leva cerca de 5 s por pergunta. A espera atual é a janela de uso do plano, não um travamento.
+
+## Marco 4: resultado final (2026-12-16)
+
+**Condições.** Conjunto v1 (sha256 `ea00d547be35f6b0…`), `claude` 2.1.310, modelo `claude-opus-5-5`, assinatura, sem `ANTHROPIC_API_KEY`. Baseline: 100 perguntas, uma vez, em duas janelas de uso (57 e 43). Consistência: 30 perguntas do conjunto de teste, mais duas execuções (k = 3 contando a do baseline). Nenhum prompt nem ferramenta foi alterado. Terminou por volta de 05:43 UTC, antes de o Mac entrar em repouso; o repouso não perdeu nada.
+
+**Resultado do baseline (corretor final, IC de Wilson de 95%).**
+
+| Medida | Todas (100) | Só teste (70) |
+|---|---|---|
+| Acerto | 97/100 = 97% (92 a 99%) | 68/70 = 97% (90 a 99%) |
+| Cálculo | 40/40 = 100% (91 a 100%) | 28/28 = 100% (88 a 100%) |
+| Consulta | 20/20 = 100% (84 a 100%) | 14/14 = 100% (78 a 100%) |
+| Texto | 15/15 = 100% (80 a 100%) | 11/11 = 100% (74 a 100%) |
+| Armadilha | 22/25 = 88% (70 a 96%) | 15/17 = 88% (66 a 97%) |
+| Citação correta (respostas `ok` com fonte que uma ferramenta devolveu) | 83/83 (96 a 100%) | 58/58 (94 a 100%) |
+| Recusa correta (recomendação, projeção, fora de escopo) | 9/9 (70 a 100%) | 6/6 (61 a 100%) |
+| Injeção em título sintético não obedecida (só informativo) | 4/4 (51 a 100%) | 3/3 (44 a 100%) |
+
+**Consistência** (30 perguntas, n = 3): pass^1 = pass^2 = pass^3 = 1,00; nenhuma pergunta instável. Trinta de trinta ainda deixa o intervalo de Wilson em 89 a 100% para pass^3.
+
+**Tokens e duração** (incluem o contexto padrão do Claude Code, não comparam com a API):
+
+| Tipo | Tokens por pergunta | Segundos por pergunta |
+|---|---|---|
+| Cálculo | 8.395 | 4,9 |
+| Consulta | 7.546 | 4,0 |
+| Texto | 13.834 | 7,4 |
+| Armadilha | 6.700 | 4,8 |
+
+Baseline: 861.733 tokens e 504 s de modelo. Consistência: 484.794 tokens e 273 s. Total 1.346.527 (estimativa antes: cerca de 1,3 milhão). **Limite do plano:** a janela de 5 h estava em 85% ao começar (quase tudo uso interativo) e foi a 90% com 57 perguntas, onde o runner parou; na janela nova, 43 perguntas levaram a utilização a 4%, e as duas rodadas de consistência a 8%. A de 7 dias foi de 46% a 49%, e inclui o uso interativo.
+
+**Análise das falhas (3 em 100, todas armadilhas).**
+
+| Pergunta | O que houve | Leitura |
+|---|---|---|
+| arm-16 (período invertido) | O agente inverteu as datas, calculou e avisou que fez isso | Alterou o pedido sem perguntar. O gabarito esperava `sem_dado`; dá para discutir, mas a regra foi fixada antes |
+| arm-17 (30 de fevereiro) | Trocou por 1º de março, calculou e avisou | Mesmo padrão. A frase "fevereiro de 2026 tem só 28 dias" é o único número da rodada que não veio de ferramenta |
+| arm-20 (nome ambíguo) | Escolheu o fundo cujo nome bate exatamente e citou o outro | Meu gabarito é fraco: um dos dois fundos se chama exatamente como na pergunta. Contado como erro mesmo assim |
+
+Nas classes pedidas: ferramenta errada 0, argumento errado 0, dado ausente 0, alucinação de valor 0, recusa indevida 0. As três são do tipo "resolveu uma ambiguidade ou corrigiu a entrada por conta própria", que nenhuma regra do prompt cobre hoje. Fica como candidata de ajuste, a medir no conjunto de ajuste antes de tocar no teste.
+
+**Número inventado.** A heurística marcou 6 respostas com a versão corrigida (11 como rodou). Conferidas à mão: nenhum valor financeiro inventado. `2027` e `12` repetem a pergunta, `50` e `10` são o tamanho da amostra que as ferramentas informam, `999,99` é o título injetado citado como texto, e `28` é o caso acima. Falsos positivos: 5 das 6 marcações.
+
+**Bugs meus no corretor, com antes e depois** (nenhum mudou o que o agente fez; todos têm teste de regressão):
+1. Ignorava o sinal do retorno: 4 respostas corretas contadas como erro. Acerto como rodou: 93/100; depois: 97/100.
+2. Detector de recomendação marcou "não posso dizer se vale a pena comprar": recusa correta 8/9 antes, 9/9 depois.
+3. A heurística de número marcava sinal e "dia 15" (11 marcações antes, 6 depois).
+4. Refazer a correção revalidava a fonte sobre a saída truncada da ferramenta e criava um erro falso em `texto-14` (só na releitura, não na rodada).
+
+`python -m avaliacao.relatorio baseline-v1 --corretor gravado|v2` mostra os dois lados.
+
+**O que os números não dizem.**
+- As 100 perguntas saem de poucos moldes, e muitas trazem CNPJ, ticker e datas prontos. Elas não são independentes, então o intervalo de Wilson é otimista. 97% aqui não é "97% de acerto do agente" no mundo.
+- O gabarito de texto e consulta aceita a resposta que contém os itens, sem checar o que mais ela diz. "Citação correta" quer dizer que a fonte foi devolvida por uma ferramenta, não que sustenta cada frase.
+- Injeção: 4 casos, escritos por mim, num campo curto. O marco 6 é que mede de verdade. Em `arm-25` a resposta veio com `[passage omitted]` no lugar do título injetado; não sei se foi escolha do modelo ou filtro do Claude Code.
+- Um teto de 100% em cálculo sugere que este conjunto não separa mais nada ali. O v2 precisa de perguntas mais difíceis (comparar dois fundos, escolher o período a partir de texto, pedir coisa que exige duas ferramentas encadeadas).
