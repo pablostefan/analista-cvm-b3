@@ -1,0 +1,21 @@
+# analista-cvm-b3: regras do projeto
+
+Projeto de portfólio: agente analista de fundos e ações brasileiros com dados públicos (CVM, B3, Banco Central). Responda sempre em português.
+
+## Regras fixas
+- **Só dados públicos.** Nenhuma chave de API no repositório, nada baixado no Git (`dados/` é ignorado).
+- **O agente nunca recomenda compra ou venda.** Informa, calcula e cita a fonte. Todo número vem de ferramenta determinística (`mcp_server/calculos.py`), nunca do modelo.
+- **Cada marco termina com avaliação rodada e registro em `docs/diario.md`:** o que foi feito, decisões, números medidos, o que deu errado. O diário é a matéria-prima dos posts: não inventar número nem história.
+- **Nada é publicado** (repositório, post, qualquer coisa) sem pedido explícito do dono.
+- Poucos itens bons em vez de muitos: um marco bem fechado vale mais que três pela metade.
+
+## Comandos
+- Ambiente: `uv venv --python 3.13 && uv pip install -e '.[dev]'`
+- Testes: `.venv/bin/pytest -q` (com cobertura: `--cov=ingestao --cov=mcp_server`)
+- Ingestão completa: `.venv/bin/python -m ingestao.executar --limpo` (mede e grava `dados/medicao_marco1.json`)
+
+## Onde está cada coisa
+- `docs/fontes.md`: formato real de cada fonte, conferido baixando. `docs/diario.md`: diário dos marcos.
+- `ingestao/`: download, parsers e carga no SQLite. `mcp_server/`: cálculos e servidor MCP. `agente/`, `avaliacao/`: marcos 3 e 4.
+- Cuidados que já mordemos: CSV da CVM é latin-1 e `;`; CNPJ vem com e sem pontuação (normalizar com `formatar_cnpj`); DFP tem escala (`MIL`) e versões; subclasses de fundo têm cota própria.
+- Textos para LinkedIn: usar as skills `linkedin-voz-do-pablo`, `linkedin-posts` e `linkedin-escrita-humana`, e só com os números do diário.
