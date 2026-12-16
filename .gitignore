@@ -6,3 +6,5 @@ dados/
 __pycache__/
 .venv/
 .pytest_cache/
+*.egg-info/
+.coverage
