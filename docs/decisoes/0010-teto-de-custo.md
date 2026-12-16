@@ -1,5 +1,5 @@
 # 0010. Teto de custo por rodada de avaliação, com corte no código
-Status: aceita; itens marcados como **hipótese** seguem em teste
+Status: **substituída** pelos ADRs 0011 (Claude Code headless, sem API) e 0012 (teto por rodada em tokens e minutos). Nunca foi executada contra a API: o dono do projeto não quis custo extra. Mantida como registro.
 
 **Contexto.** O agente (marco 3) chama um modelo pago em laço. Sem limite no código, um erro de laço ou uma rodada longa gasta sem aviso. O dono do projeto pediu um teto baixo, só para teste.
 

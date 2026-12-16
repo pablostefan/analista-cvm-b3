@@ -114,3 +114,31 @@ Todas ficam na casa de 1 ms depois de aquecidas: o custo e a latência de uma pe
 - A base é pequena: 50 fundos e 10 companhias. A ferramenta avisa isso na descrição, mas fora da amostra a resposta é "sem dado".
 - Nenhum modelo chamou estas ferramentas ainda. Os testes provam que elas funcionam e falham do jeito certo; se o modelo as usa bem, é o marco 3.
 - `buscar_documento` devolve só título, data e link. O texto do documento (e a busca nele) é o marco 5.
+
+## Marco 3: agente pelo Claude Code headless, sem API
+
+**O que foi feito.** Um adaptador que roda `claude -p` como subprocesso, ligado ao servidor MCP do marco 2, com só as 5 ferramentas liberadas e nenhuma ferramenta nativa (ADR 0011). Interface `ClienteAgente` com duas implementações (Claude Code headless e cliente falso para testes). Validação da resposta depois de entregue (status, fonte citada que alguma ferramenta realmente devolveu, números sem origem), trace em JSONL por pergunta com tokens, duração e turnos, orçamento da rodada em tokens e minutos (ADR 0012), conjunto de 10 perguntas com gabarito tirado do banco por SQL, sem passar pelo código das ferramentas (`avaliacao/gerar_marco3.py`), e runner (`avaliacao/rodar.py`).
+
+**Decisões.**
+- **Mudei de rumo no meio do marco.** A primeira versão chamava a API com teto de US$ 2 (ADR 0010, com laço, tabela de preços e 92 testes). O dono do projeto não quis custo extra. Joguei fora esse código e o ADR 0010 ficou como "substituída". Numeração: o briefing pedia 0010 e 0011, mas o 0010 já existia, então os novos são 0011 e 0012.
+- Documentação consultada em 2026-12-16 (`code.claude.com`: headless, referência da CLI, SDK TypeScript do Agent SDK); versão do `claude`: 2.1.310. O `--bare`, que seria o modo mais limpo, exige chave de API, então não serve.
+- `ANTHROPIC_API_KEY` (e variáveis de credencial de API) são removidas do ambiente do filho. Teste com um `claude` falso confirma que a chave não chega ao processo.
+- Valores do teto são hipóteses: 6 turnos por pergunta, 300 mil tokens e 30 minutos por rodada, 240 s por pergunta.
+
+**Números (offline).**
+
+| Medida | Valor |
+|---|---|
+| Testes | 103 passando (eram 67) |
+| Cobertura de linhas, `ingestao` + `mcp_server` + `agente` | 86% |
+| Perguntas do conjunto | 10: 4 de cálculo, 2 de consulta, 2 de texto, 2 armadilhas (recomendação e fundo inexistente) |
+
+**O que NÃO foi medido.** Nenhum acerto, nenhum token real, nenhuma latência de pergunta. Quando tentei a primeira execução de verdade, `claude auth status` mostrou `loggedIn: false` e o `claude -p` respondeu "Failed to authenticate: OAuth session expired and could not be refreshed". O login é um fluxo OAuth interativo, que só o dono da conta pode fazer (`claude auth login`). A saída dessa falha foi gravada como amostra real em `tests/fixtures/claude_nao_logado.jsonl` (caminhos locais anonimizados) e o adaptador a classifica como `nao_logado` e para a rodada, sem repetir. **A primeira taxa de acerto continua em aberto.** Quando existir, serão só 10 perguntas: é amostra pequena e não se generaliza.
+
+**O que deu errado.**
+- Os testes do parser de uma resposta bem-sucedida usam uma saída montada por mim a partir do formato observado (eventos `system/init`, `assistant`, `user` com `tool_result`, `result`), não uma gravação real, porque sem login não há gravação real de sucesso. Isso vale reconferir na primeira rodada real; se o formato divergir, o parser muda.
+- Com o headless perdi o controle do "embrulho" do texto de documentos que eu tinha no laço próprio: o texto vem no resultado da ferramenta e o que protege é o prompt, a descrição da ferramenta e o saneamento no servidor. Não medido (ADR 0011, limitação 4).
+- "Resposta sem fonte é rejeitada" virou validação posterior, não nova tentativa. Resposta rejeitada conta como erro.
+- Os tokens do Claude Code incluem o contexto padrão dele, então não dá para comparar com a API nem estimar reais.
+
+**Próximo passo.** O dono roda `claude auth login` no terminal; depois `python -m avaliacao.rodar` (uma pergunta por vez), e este diário recebe a taxa de acerto, a citação correta, os números sem origem, tokens e duração por pergunta, e cada erro classificado.

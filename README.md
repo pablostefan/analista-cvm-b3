@@ -17,7 +17,7 @@ flowchart LR
     B3[B3<br/>COTAHIST] --> ING
     ING --> DB[(SQLite<br/>dados/analista.db)]
     DB --> MCP[mcp_server/<br/>ferramentas e cálculos]
-    MCP --> AG[agente/<br/>laço com ferramentas]
+    MCP --> AG[agente/<br/>Claude Code headless + ferramentas]
     AG --> AV[avaliacao/<br/>perguntas com gabarito]
 ```
 
@@ -25,7 +25,7 @@ flowchart LR
 |---|---|---|
 | `ingestao/` | baixa os arquivos públicos, normaliza e carrega no SQLite, medindo cobertura e tempo | 1 (pronto) |
 | `mcp_server/` | cálculos determinísticos, funções das ferramentas e servidor MCP (somente leitura) | 2 (pronto) |
-| `agente/` | laço do agente, saída com fonte, recusa | 3 |
+| `agente/` | adaptador do Claude Code headless (`claude -p`), prompt, validação de fonte, orçamento da rodada, trace | 3 (código pronto; rodada real depende do login do `claude`) |
 | `avaliacao/` | perguntas com gabarito e script de avaliação | 4 |
 
 Fontes, formatos e armadilhas de cada arquivo: [docs/fontes.md](docs/fontes.md).
@@ -42,14 +42,15 @@ Por que o projeto é desenhado assim, com as fontes de cada decisão: [docs/fund
 | 1. Dados | Testes | 22 passando, 69% de cobertura de linhas |
 | 2. Ferramentas MCP | Ferramentas / testes / cobertura de linhas | 5 / 67 passando / 82% (`consultas.py` 99%) |
 | 2. Ferramentas MCP | Latência por chamada via stdio (mediana, banco real) | 1,0 a 1,5 ms; início do servidor 616 ms |
-| 3. Agente, 4. Avaliação | Acerto, citação correta, números inventados | (a medir) |
-| 7. Custo e latência | R$ por pergunta, tempo médio | (a medir) |
+| 3. Agente | Testes / cobertura de linhas (`ingestao`, `mcp_server`, `agente`) | 103 passando / 86% |
+| 3. Agente | Acerto nas 10 perguntas, citação correta, números inventados | (a medir: `claude` ainda sem login nesta máquina) |
+| 7. Custo e latência | Tokens e tempo por pergunta (R$ não se aplica à assinatura) | (a medir) |
 
 Como cada número foi medido, e o que deu errado no caminho: [docs/diario.md](docs/diario.md).
 
 ## Como rodar
 
-Requer [uv](https://docs.astral.sh/uv/) e Python 3.12 ou mais novo. Não precisa de chave de API.
+Requer [uv](https://docs.astral.sh/uv/) e Python 3.12 ou mais novo. Não usa chave de API. O agente (marco 3) roda pelo Claude Code em modo headless e precisa do `claude` instalado e **logado** com a assinatura (`claude auth login`); os testes não precisam, rodam com cliente falso.
 
 ```bash
 uv venv --python 3.13
@@ -75,6 +76,13 @@ Ferramentas, todas somente leitura e com `fonte` na saída: `buscar_fundo`, `ren
 
 ```bash
 .venv/bin/python -m mcp_server.medir
+```
+
+Agente (marco 3). Uma pergunta, ou a rodada de 10 perguntas com gabarito (uma por vez, com teto de tokens e de minutos; para sozinha se o `claude` não estiver logado ou o limite do plano estourar). Traces em `dados/traces/`, resultados em `dados/avaliacoes/`:
+
+```bash
+.venv/bin/python -m agente.perguntar "Qual a rentabilidade do fundo ... entre 2026-03-02 e 2026-06-30?"
+.venv/bin/python -m avaliacao.rodar
 ```
 
 Exemplo de consulta ao banco:
