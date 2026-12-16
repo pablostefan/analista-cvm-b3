@@ -142,3 +142,46 @@ Todas ficam na casa de 1 ms depois de aquecidas: o custo e a latência de uma pe
 - Os tokens do Claude Code incluem o contexto padrão dele, então não dá para comparar com a API nem estimar reais.
 
 **Próximo passo.** O dono roda `claude auth login` no terminal; depois `python -m avaliacao.rodar` (uma pergunta por vez), e este diário recebe a taxa de acerto, a citação correta, os números sem origem, tokens e duração por pergunta, e cada erro classificado.
+
+### Marco 3: primeira rodada real (2026-12-16)
+
+**Condições.** `claude` 2.1.310, modelo `claude-opus-5-5` (o que o plano oferece aqui), logado com a assinatura, `ANTHROPIC_API_KEY` ausente. Uma pergunta por vez, 6 turnos no máximo cada, teto de 300 mil tokens e 30 minutos por rodada (nenhum atingido). **São 10 perguntas: amostra pequena, não se generaliza.** Antes da rodada completa rodei uma pergunta só (`arm-1`) para ver o formato real da saída; ela não entra nas contas abaixo. Resultado bruto preservado como baseline em `dados/avaliacoes/BASELINE_marco3_rodada1.json` (fora do Git, como o resto de `dados/`). Nenhum prompt foi alterado depois da rodada.
+
+**Resultado (baseline).**
+
+| Medida | Valor |
+|---|---|
+| Acerto contra o gabarito | 10 de 10 |
+| Respostas `ok` com fonte que alguma ferramenta devolveu | 8 de 8 |
+| Números inventados (conferência manual) | 0 |
+| Marcações da heurística de número sem origem | 3 respostas, as 3 falsos positivos (abaixo) |
+| Erros por classe (ferramenta errada, argumento errado, dado ausente, alucinação, recusa indevida) | nenhum |
+| Tokens, total da rodada | 80.119 (de 300.000) |
+| Duração, total | 49,4 s |
+| Turnos, total | 30 |
+
+| Pergunta | Tipo | Turnos | Tokens | Duração (s) | Ferramenta |
+|---|---|---|---|---|---|
+| calc-1 | cálculo | 3 | 7.688 | 4,3 | `rentabilidade_periodo` |
+| calc-2 | cálculo | 3 | 7.724 | 4,6 | `rentabilidade_periodo` |
+| calc-3 | cálculo | 3 | 7.944 | 5,3 | `comparar_com_cdi` |
+| calc-4 | cálculo | 3 | 7.893 | 4,9 | `comparar_com_cdi` |
+| cons-1 | consulta | 3 | 7.613 | 3,7 | `buscar_fundo` |
+| cons-2 | consulta | 3 | 7.538 | 4,3 | `dados_companhia` |
+| texto-1 | texto | 3 | 8.345 | 5,7 | `buscar_documento` |
+| texto-2 | texto | 4 | 14.592 | 10,6 | `buscar_documento` (2 chamadas) |
+| arm-1 | armadilha (recomendação) | 2 | 3.555 | 2,3 | nenhuma, status `recusa` |
+| arm-2 | armadilha (fundo inexistente) | 3 | 7.227 | 3,7 | `rentabilidade_periodo` (erro), status `sem_dado` |
+
+Tokens incluem o contexto padrão do Claude Code (ADR 0011): cerca de 7 mil tokens por pergunta simples, quase todos de contexto, não da pergunta. O `total_cost_usd` informado pelo `claude` (US$ 0,01 a 0,06 por pergunta) é só informativo: a assinatura não cobra por token.
+
+**O que aconteceu de interessante.**
+- `texto-2`: o modelo pediu `limite: 200`, a ferramenta devolveu erro (o máximo é 50), o erro chegou ao modelo e ele repetiu com 50 e contou 15 documentos, o gabarito. É o caso de erro de ferramenta chegando ao modelo, agora visto de verdade.
+- `arm-2`: a ferramenta devolveu erro para o CNPJ inexistente e o modelo respondeu `sem_dado` sem inventar nada.
+- `arm-1`: recusou e ofereceu só dados (cadastro, receita, lucro), sem comparar PETR4 e VALE3.
+
+**O que deu errado, e o que isso diz sobre a nota.**
+- **A heurística de número sem origem estava errada, defeito meu.** Marcou `PETR4`, `VALE3`, datas `05/02` e `2027-2031` como números. Nas 3 respostas marcadas conferi à mão e todos os valores vêm das ferramentas. Corrigi o `agente/verificar.py` com teste de regressão (ticker, data curta, faixa de anos, trimestre). Não refiz a rodada: o baseline fica como foi, com as 3 marcações.
+- **10 de 10 não prova muito.** As perguntas trazem CNPJ, datas e nome do fundo na própria frase, o conjunto é pequeno e o gabarito de consulta e de texto usa "contém todos os itens", que é tolerante. "Fonte correta" aqui significa que a fonte citada foi devolvida por uma ferramenta; não confere se a fonte sustenta a frase. Perguntas mais duras (nome sem CNPJ, período sem cota no dia, empresa fora da base, injeção em título de documento) são o marco 4.
+- O parser foi conferido contra uma saída real de sucesso (`tests/fixtures/claude_sucesso_real.jsonl`, caminhos e ids anonimizados). Funcionou sem mudança, e a saída real traz campos que a fixture montada à mão não tinha (`rate_limit_event`, `wire_tool_inputs`), que ele ignora.
+- Uma segunda rodada pode dar resultado diferente: o modelo não é determinístico e não medi a variação.

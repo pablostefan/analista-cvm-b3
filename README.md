@@ -25,7 +25,7 @@ flowchart LR
 |---|---|---|
 | `ingestao/` | baixa os arquivos públicos, normaliza e carrega no SQLite, medindo cobertura e tempo | 1 (pronto) |
 | `mcp_server/` | cálculos determinísticos, funções das ferramentas e servidor MCP (somente leitura) | 2 (pronto) |
-| `agente/` | adaptador do Claude Code headless (`claude -p`), prompt, validação de fonte, orçamento da rodada, trace | 3 (código pronto; rodada real depende do login do `claude`) |
+| `agente/` | adaptador do Claude Code headless (`claude -p`), prompt, validação de fonte, orçamento da rodada, trace | 3 (pronto, rodada real feita) |
 | `avaliacao/` | perguntas com gabarito e script de avaliação | 4 |
 
 Fontes, formatos e armadilhas de cada arquivo: [docs/fontes.md](docs/fontes.md).
@@ -42,8 +42,10 @@ Por que o projeto é desenhado assim, com as fontes de cada decisão: [docs/fund
 | 1. Dados | Testes | 22 passando, 69% de cobertura de linhas |
 | 2. Ferramentas MCP | Ferramentas / testes / cobertura de linhas | 5 / 67 passando / 82% (`consultas.py` 99%) |
 | 2. Ferramentas MCP | Latência por chamada via stdio (mediana, banco real) | 1,0 a 1,5 ms; início do servidor 616 ms |
-| 3. Agente | Testes / cobertura de linhas (`ingestao`, `mcp_server`, `agente`) | 103 passando / 86% |
-| 3. Agente | Acerto nas 10 perguntas, citação correta, números inventados | (a medir: `claude` ainda sem login nesta máquina) |
+| 3. Agente | Testes / cobertura de linhas (`ingestao`, `mcp_server`, `agente`) | 105 passando / 86% |
+| 3. Agente | Acerto nas 10 perguntas (`claude` 2.1.310, `claude-opus-5-5`) | 10 de 10; amostra pequena, perguntas fáceis, não se generaliza |
+| 3. Agente | Citação correta / números inventados | 8 de 8 respostas com fonte devolvida por ferramenta / 0 (conferido à mão) |
+| 3. Agente | Tokens e tempo por pergunta (inclui contexto padrão do Claude Code) | 3,6 a 14,6 mil tokens, 2 a 11 s; rodada: 80.119 tokens, 49 s |
 | 7. Custo e latência | Tokens e tempo por pergunta (R$ não se aplica à assinatura) | (a medir) |
 
 Como cada número foi medido, e o que deu errado no caminho: [docs/diario.md](docs/diario.md).
