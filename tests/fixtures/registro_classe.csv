@@ -1,0 +1,7 @@
+ID_Registro_Fundo;ID_Registro_Classe;CNPJ_Classe;Tipo_Classe;Denominacao_Social;Situacao;Classificacao;Exclusivo;Patrimonio_Liquido;Data_Patrimonio_Liquido
+1;10;11111111000111;Classes de Cotas de Fundos FIF;FUNDO RF GRANDE;Em Funcionamento Normal;Renda Fixa;N;900.50;2026-11-30
+2;20;22222222000122;Classes de Cotas de Fundos FIF;FUNDO RF PEQUENO;Em Funcionamento Normal;Renda Fixa;N;100.00;2026-11-30
+3;30;33333333000133;Classes de Cotas de Fundos FIF;FUNDO MM;Em Funcionamento Normal;Multimercado;N;500.00;2026-11-30
+4;40;44444444000144;Classes de Cotas de Fundos FIF;FUNDO EXCLUSIVO;Em Funcionamento Normal;Renda Fixa;S;9999.00;2026-11-30
+5;50;55555555000155;Classes de Cotas de Fundos FII;FUNDO IMOBILIARIO;Em Funcionamento Normal;;N;800.00;2026-11-30
+6;60;66666666000166;Classes de Cotas de Fundos FIF;FUNDO EM LIQUIDACAO;Em Liquidacao;Renda Fixa;N;700.00;2026-11-30
