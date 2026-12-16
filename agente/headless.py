@@ -91,6 +91,11 @@ def interpretar(linhas: list[str]) -> RespostaAgente:
                 if isinstance(b, dict) and b.get("type") == "tool_result" and b.get("tool_use_id") in pendentes:
                     item = pendentes[b["tool_use_id"]]
                     item["erro"], item["saida"] = bool(b.get("is_error")), _texto(b.get("content", ""))
+        elif tipo == "rate_limit_event":
+            info = ev.get("rate_limit_info") or {}
+            janelas = info.get("unifiedWindows") or {}
+            r.limite_uso = {"status": info.get("status"), "cinco_horas": (janelas.get("five_hour") or {}).get("utilization"),
+                            "sete_dias": (janelas.get("seven_day") or {}).get("utilization")}
         elif tipo == "result":
             resultado = ev
     if resultado is None:

@@ -51,6 +51,7 @@ class RespostaAgente:
     versao_claude: str = ""
     detalhe: str = ""                                         # mensagem de erro, se houver
     turnos_trace: list[dict] = field(default_factory=list)   # um item por turno do modelo
+    limite_uso: dict = field(default_factory=dict)           # último rate_limit_event: status e utilização das janelas
 
 
 class ClienteAgente(Protocol):
