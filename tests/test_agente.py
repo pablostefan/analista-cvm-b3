@@ -222,3 +222,12 @@ def test_perguntar_nao_logado_explica_o_login(monkeypatch, capsys):
     assert perguntar.main(["oi"], ClienteFalso([nao_logado])) == 2
     saida = capsys.readouterr().out
     assert "claude auth login" in saida and "chave de API" in saida
+
+
+def test_parser_com_amostra_real_de_sucesso():
+    """Amostra REAL: pergunta de cadastro respondida pelo `claude -p` 2.1.310 (gravada em 2026-12-16, caminhos e ids anonimizados)."""
+    r = headless.interpretar((FIX / "claude_sucesso_real.jsonl").read_text(encoding="utf-8").splitlines())
+    assert (r.fim, r.status, r.versao_claude) == ("entregue", "ok", "2.1.310") and r.modelo.startswith("claude-")
+    assert [(c["nome"], c["erro"]) for c in r.chamadas] == [("buscar_fundo", False)]
+    assert r.fontes and "Multimercado" in r.resposta and avaliar.validar(r) is None
+    assert r.medidas.turnos == 3 and r.medidas.tokens_total > 0 and r.medidas.duracao_ms > 0
