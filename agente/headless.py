@@ -95,7 +95,8 @@ def interpretar(linhas: list[str]) -> RespostaAgente:
             info = ev.get("rate_limit_info") or {}
             janelas = info.get("unifiedWindows") or {}
             r.limite_uso = {"status": info.get("status"), "cinco_horas": (janelas.get("five_hour") or {}).get("utilization"),
-                            "sete_dias": (janelas.get("seven_day") or {}).get("utilization")}
+                            "sete_dias": (janelas.get("seven_day") or {}).get("utilization"),
+                            "cinco_horas_reinicia_em": (janelas.get("five_hour") or {}).get("resetsAt")}
         elif tipo == "result":
             resultado = ev
     if resultado is None:
