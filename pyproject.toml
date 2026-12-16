@@ -7,7 +7,6 @@ dependencies = []
 
 [project.optional-dependencies]
 mcp = ["mcp>=2.3,<3"]
-agente = ["mcp>=2.3,<3", "anthropic>=1.0"]
 dev = ["pytest>=8", "pytest-cov>=5"]
 
 [tool.pytest.ini_options]

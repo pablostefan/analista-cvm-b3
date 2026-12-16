@@ -1,47 +1,48 @@
 """Faz uma pergunta ao agente: python -m agente.perguntar "Qual a rentabilidade do fundo ... ?"
 
-Precisa de ANTHROPIC_API_KEY no ambiente (nunca em arquivo do repositório) e do banco da carga
-(python -m ingestao.executar). Mostra a resposta, as fontes, o custo estimado e onde ficou o trace.
+Usa o Claude Code em modo headless (`claude -p`) com a assinatura do Claude Code: sem chave de API (ADR 0011).
+Pré-requisitos: `claude` instalado e logado (`claude auth login`) e o banco da carga (python -m ingestao.executar).
 """
 import json
 import sys
+from pathlib import Path
 
 import anyio
-from mcp import Client
 
-from agente.agente import executar, novo_trace
-from agente.custo import Orcamento
-from agente.ferramentas import FerramentasMCP
-from agente.modelo import ClienteAnthropic, SemChave
-from mcp_server.medir import BANCO, parametros
+from agente import avaliar
+from agente.headless import ClaudeCodeHeadless
+from agente.orcamento import OrcamentoRodada
+from agente.tipos import FIM_LIMITE_USO, FIM_NAO_LOGADO, ClienteAgente
 
-TETO_USD = 2.0
+BANCO = Path(__file__).resolve().parent.parent / "dados" / "analista.db"
 
-AJUDA_CHAVE = """Falta a variável de ambiente ANTHROPIC_API_KEY.
-
-Defina no terminal antes de rodar (a chave nunca vai para o repositório):
-    export ANTHROPIC_API_KEY=...
-Chave: https://platform.claude.com (Console). Cada pergunta custa uma fração de centavo com o modelo de teste,
-e o agente corta a rodada em US$ 2,00 (docs/decisoes/0010-teto-de-custo.md)."""
+AJUDA = {
+    FIM_NAO_LOGADO: "O `claude` não está logado. Rode no terminal `claude auth login` (conta da assinatura) e tente de novo.\n"
+                    "Este projeto não usa chave de API: ANTHROPIC_API_KEY é removida do ambiente do processo.",
+    FIM_LIMITE_USO: "O limite de uso do plano foi atingido. Espere o reset e tente de novo; não insisto em loop.",
+}
 
 
-async def perguntar(pergunta: str) -> dict:
-    modelo = ClienteAnthropic()
-    trace = novo_trace()
-    async with Client(parametros(BANCO)) as cliente:
-        r = await executar(pergunta, modelo, await FerramentasMCP.criar(cliente), Orcamento(TETO_USD), trace=trace)
-    return {"fim": r.fim, "status": r.status, "resposta": r.resposta, "fontes": r.fontes, "passos": r.passos,
-            "custo_estimado_usd": round(r.custo_usd, 6), "latencia_s": round(r.latencia_s, 2), "trace": str(trace)}
+async def _perguntar(pergunta: str, cliente: ClienteAgente) -> dict:
+    trace = avaliar.novo_trace()
+    res = await avaliar.perguntar(cliente, "avulsa", pergunta, OrcamentoRodada(), trace=trace)
+    r = res.resposta
+    return {"fim": r.fim, "status": r.status, "resposta": r.resposta, "fontes": r.fontes, "valida": res.valida,
+            "motivo_invalida": res.motivo_invalida, "numeros_sem_origem": res.numeros_sem_origem,
+            "turnos": r.medidas.turnos, "tokens": r.medidas.tokens_total, "duracao_s": round(r.medidas.duracao_ms / 1000, 1),
+            "modelo": r.modelo, "versao_claude": r.versao_claude, "trace": str(trace), "detalhe": r.detalhe}
 
 
-def main(argv: list[str]) -> int:
+def main(argv: list[str], cliente: ClienteAgente | None = None) -> int:
     if not argv:
         print(__doc__)
         return 1
-    try:
-        saida = anyio.run(perguntar, " ".join(argv))
-    except SemChave:
-        print(AJUDA_CHAVE)
+    if not BANCO.exists():
+        print("Banco não encontrado: rode `python -m ingestao.executar` antes.")
+        return 3
+    saida = anyio.run(_perguntar, " ".join(argv), cliente or ClaudeCodeHeadless(BANCO))
+    if saida["fim"] in AJUDA:
+        print(AJUDA[saida["fim"]])
         return 2
     print(json.dumps(saida, ensure_ascii=False, indent=2))
     return 0
