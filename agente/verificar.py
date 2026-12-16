@@ -9,7 +9,7 @@ import re
 
 # Datas (ISO, dd/mm/aaaa, dd/mm), CNPJ, ticker (PETR4), faixa de anos (2027-2031) e trimestre (3T26) não são números de valor.
 _IGNORAR = re.compile(r"\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4}|\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}"
-                      r"|\b\d{2}/\d{2}\b|\b[A-Z]{4}\d{1,2}\b|\b\d{4}-\d{4}\b|\b\d[TQ]\d{2}\b")
+                      r"|\b\d{2}/\d{2}\b|\b[A-Z]{4}\d{1,2}\b|\b\d{4}-\d{4}\b|\b\d[TQ]\d{2}\b|\b(?:dias?|mes(?:es)?) \d{1,2}\b")
 _NUMERO_TEXTO = re.compile(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?")
 _NUMERO_JSON = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?")
 _ESCALAS = (1, 100, 1e-3, 1e-6, 1e-9, 1e-12)
@@ -35,7 +35,7 @@ def numeros_das_ferramentas(resultados: list[str]) -> list[float]:
 
 def confere(valor: float, casas: int, fontes: list[float]) -> bool:
     tol = 10.0 ** -casas
-    return any(abs(v * k - valor) <= tol for v in fontes for k in _ESCALAS)
+    return any(abs(abs(v) * k - valor) <= tol for v in fontes for k in _ESCALAS)   # o sinal é conferido à parte: "caiu 5,06%" vem de -5.06
 
 
 def numeros_sem_origem(resposta: str, resultados_de_ferramentas: list[str]) -> list[str]:

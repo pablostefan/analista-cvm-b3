@@ -30,3 +30,10 @@ def test_ticker_data_curta_faixa_de_anos_e_trimestre_nao_sao_numeros():
     texto = "PETR4 e VALE3: em 05/02 e 23/02, no 3T26, o Plano de Negócios 2027-2031. Lucro de 10,00."
     assert numeros_sem_origem(texto, ['{"lucro": 10.0}']) == []
     assert numeros_sem_origem("Lucro de 11,00.", ['{"lucro": 10.0}']) == ["11,00"]
+
+
+def test_sinal_e_dia_do_mes_nao_geram_falso_positivo():
+    """Regressão da rodada 1: 'caiu 5,06%' (a ferramenta devolve -5.06) e 'o dia 15 não tem cota' foram marcados."""
+    assert numeros_sem_origem("O fundo caiu 5,06% e rendeu -126,80% do CDI.", ['{"retorno_pct": -5.06, "pct_cdi": -126.8}']) == []
+    assert numeros_sem_origem("Como o dia 15 não tem cota, vale o dia 16.", ['{"x": 1}']) == []
+    assert numeros_sem_origem("Rendeu 7,00%.", ['{"retorno_pct": -5.06}']) == ["7,00"]
