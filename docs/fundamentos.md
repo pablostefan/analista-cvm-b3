@@ -30,7 +30,7 @@ Documentos públicos podem carregar instruções escondidas (injeção indireta 
 
 ## 4. Avaliação
 
-- **Confiabilidade, não só média.** O τ-bench avalia agentes com ferramentas e regras de domínio em conversas simuladas, compara o estado final do banco ao estado-objetivo e propõe a métrica pass^k para consistência em tentativas repetidas. Resultado citado no abstract: mesmo modelos de ponta acertam menos de 50% das tarefas e têm pass^8 abaixo de 25% no domínio de varejo. [parcial; o abstract não traz a fórmula de pass^k, ler o artigo antes de implementá-la] <https://arxiv.org/abs/2406.12045>
+- **Confiabilidade, não só média.** O τ-bench avalia agentes com ferramentas e regras de domínio em conversas simuladas, compara o estado final do banco ao estado-objetivo e propõe a métrica pass^k para consistência em tentativas repetidas. Resultado citado no abstract: mesmo modelos de ponta acertam menos de 50% das tarefas e têm pass^8 abaixo de 25% no domínio de varejo. [lida em 2026-12-16 (texto do PDF, seções 1, 3 e 5): na seção 3, "Pass^k metric", pass^k é "a chance de que todas as k tentativas independentes da tarefa deem certo, na média das tarefas"; para uma tarefa rodada n vezes com c sucessos, o estimador não viesado é C(c,k)/C(n,k), média sobre as tarefas (e pass@k = 1 − média de C(n−c,k)/C(n,k)); pass^1 = pass@1 = média de c/n; implementado em `avaliacao/relatorio.py`] <https://arxiv.org/abs/2406.12045>
   **Consequência aqui:** rodar cada pergunta k vezes e reportar a fração de perguntas acertadas em todas as k. Avaliar pelo **estado/saída verificável** (número e fonte), como o τ-bench faz com o banco.
 - **RAG em três dimensões.** O RAGAS aponta que a avaliação precisa separar a recuperação, o uso fiel do contexto e a qualidade da geração, e propõe métricas que dispensam anotação humana de referência. [parcial; nomes e fórmulas das métricas ficam por ler] <https://arxiv.org/abs/2309.15217>
   **Consequência aqui:** medir recall da recuperação separado da qualidade da resposta.
@@ -41,4 +41,4 @@ Documentos públicos podem carregar instruções escondidas (injeção indireta 
 - Se RAG supera busca por palavra-chave neste corpus (marco 5).
 - Custo e latência por pergunta (a partir do marco 3).
 - Cobertura real dos dados da CVM na amostra (marco 1).
-- Definição exata de pass^k e das métricas do RAGAS (ler os artigos).
+- Métricas do RAGAS (ler o artigo). A definição de pass^k já foi conferida (ver acima).
