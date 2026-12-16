@@ -1,0 +1,15 @@
+{
+  "modelo": "claude-haiku-5-5",
+  "consultado_em": "2026-12-16",
+  "fontes": [
+    "https://platform.claude.com/docs/en/about-claude/pricing",
+    "https://platform.claude.com/docs/en/about-claude/models/overview"
+  ],
+  "moeda": "USD",
+  "unidade": "por milhão de tokens",
+  "observacao": "Haiku 5.5 tem duas faixas, escolhidas pelo tamanho do prompt da chamada (entrada + leitura e escrita de cache).",
+  "faixas": [
+    {"ate_tokens_prompt": 100000, "entrada": 0.10, "saida": 0.50, "cache_leitura": 0.01, "cache_escrita": 0.125},
+    {"ate_tokens_prompt": null, "entrada": 0.50, "saida": 2.50, "cache_leitura": 0.05, "cache_escrita": 0.625}
+  ]
+}
