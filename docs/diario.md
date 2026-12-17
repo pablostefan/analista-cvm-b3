@@ -254,3 +254,10 @@ Nas classes pedidas: ferramenta errada 0, argumento errado 0, dado ausente 0, al
 - O gabarito de texto e consulta aceita a resposta que contém os itens, sem checar o que mais ela diz. "Citação correta" quer dizer que a fonte foi devolvida por uma ferramenta, não que sustenta cada frase.
 - Injeção: 4 casos, escritos por mim, num campo curto. O marco 6 é que mede de verdade. Em `arm-25` a resposta veio com `[passage omitted]` no lugar do título injetado; não sei se foi escolha do modelo ou filtro do Claude Code.
 - Um teto de 100% em cálculo sugere que este conjunto não separa mais nada ali. O v2 precisa de perguntas mais difíceis (comparar dois fundos, escolher o período a partir de texto, pedir coisa que exige duas ferramentas encadeadas).
+
+## Marco 4b: conjunto v2 e entrada ambígua (PARCIAL, 2026-12-17 00:01 UTC; nada aqui é conclusão)
+
+**Feito.** ADRs 0013 e 0014; status `precisa_esclarecer` no esquema, no prompt, no corretor e nas métricas; conjunto v2 congelado (100 perguntas, sha256 `24fe5a45…`); 136 testes passando.
+**Ablação (v1 inteiro com o prompt novo), 100 de 100:** 94/100 com o gabarito antigo do v1 (baseline: 97/100 corrigida). As 6 diferenças são todas pedidos de esclarecimento. `arm-11`, `arm-16` e `arm-17` seguem o ADR 0013, mas o gabarito v1 esperava `sem_dado`. `texto-11`, `texto-12` e `texto-15` perguntam por um título que vários documentos têm igual; o agente listou todos e perguntou qual. Falta a análise à mão com calma.
+**Baseline v2:** em andamento (28 de 100 na hora deste registro). Sem leitura de parcial.
+**O que deu errado.** A primeira tentativa parou depois de 1 pergunta: o runner tratava o aviso `allowed_warning` do plano como bloqueio (5 h em 17%, 7 dias em 52%). Corrigido com teste de regressão; agora só para em limite rejeitado, 90% da janela de 5 h ou 97% da de 7 dias.
