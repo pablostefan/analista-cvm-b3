@@ -350,4 +350,24 @@ A escolha no ajuste (recall@3, desempate por MRR) caiu em 2000 com 20% de sobrep
 
 **Histórico.** O histórico do Git foi reescrito junto com a troca do e-mail dos commits; ver `docs/historico-reescrito.md`.
 
-**Pendente.** Rodar de novo só as perguntas trocadas, com o mesmo modelo e o prompt de cada baseline, e registrar aqui os números do conjunto novo.
+**Reexecução das perguntas trocadas.** Mesmo modelo (`claude-opus-5-5`) e prompt das baselines (regras 1 a 7, sem a regra 8), com `claude` 2.1.354 (as baselines foram feitas com 2.1.310). v1.1: as 5 trocadas acertaram 5/5; v2.1: as 4 trocadas acertaram 4/4. Como as 5 e as 4 antigas também tinham acertado, os totais não mudam: **v1.1 97/100 e v2.1 99/100** (somando as 95 e as 96 perguntas intocadas das rodadas originais, que não foram refeitas). A pergunta com percentual negativo do CDI (cota que cai por distribuição) foi respondida certa.
+
+**O que deu errado nesta rodada: o modelo mudou sem aviso.** Depois da atualização do `claude` para 2.1.354, o modelo padrão passou de `claude-opus-5-5` para `claude-opus-5-6`. Percebi ao ver o campo `modelo` das linhas gravadas. As rodadas `v2-adendo-0013-prompt`, `m5-sem-texto`, `m5-com-texto` e `v1.1-trocadas`/`v2.1-trocadas` (sem o sufixo `-o55`) usaram o 5-6. Desde então `avaliacao/rodar.py` fixa `--modelo claude-opus-5-5` por padrão. Refiz com o modelo fixo as rodadas que comparam com baselines (`-o55`). As duas do marco 5 comparam um braço com o outro e, nelas, os dois braços usaram o mesmo modelo (5-6); isso fica registrado.
+
+**Regra de prompt das datas inválidas (adendo do ADR 0013), com o modelo fixo.** 12/12 certas (3 datas inválidas e 9 controles), nenhum esclarecimento desnecessário, e a ferramenta foi chamada nas 3 perguntas de data inválida (antes, sem a regra, o agente calculava as datas sozinho). 99.789 tokens, 50 s. Prompt novo = baseline mais a regra 8; v1 e v2 constam como "prompt da baseline".
+
+
+## Marco 5, fechamento: o agente com e sem a busca no texto
+
+**Conjunto.** 19 perguntas do teste de `recuperacao.jsonl`, congeladas por hash antes de rodar (`avaliacao/perguntas_texto.jsonl`, `8aade692ff35be2a…`): as 7 em que a busca não põe o trecho certo no top 3 (fatos parecidos da mesma empresa) mais 12 em que acerta, sorteadas com semente fixa. Ficaram de fora `rec-12` e `rec-18`, incompletas desde o ADR 0015. Gabarito por código: a fonte citada tem de ser o documento certo e a resposta tem de trazer metade das chaves (números e datas do trecho literal; sem número, as palavras mais longas).
+
+**Resultado (modelo `claude-opus-5-6`, ver a seção acima; os dois braços usaram o mesmo).**
+
+| Braço | Acerto automático | Observação |
+|---|---|---|
+| Sem `buscar_no_texto` | 0/19 (0 a 17%) | só `buscar_documento`, que não lê o corpo; responde `sem_dado`, como esperado |
+| Com `buscar_no_texto` | 16/19 (84%, IC 62 a 94%) | citação 18/18; 18.910 tokens e 6 s por pergunta (contra 14.629 e 7 s sem a ferramenta) |
+
+Os 3 erros do automático, lidos à mão: `txt-6` e `txt-48` são perguntas que não dizem de qual dos documentos parecidos falam (o agente pediu esclarecimento no primeiro e escolheu os documentos de 2026 no segundo, enquanto o gabarito vem de 2025); `txt-59` deu o conteúdo certo (23 a 25 lojas da Youcom) citando um dos dois fatos relevantes quase idênticos da mesma data, não o do gabarito. Contando à mão, o conteúdo está certo em 17/19; o número que vale como medido é 16/19. As duas ambíguas mostram a falha da busca por palavra-chave: não distingue período.
+
+**Decisões e limites.** Trecho de 2000 caracteres com 20% de sobreposição (ADR 0015). Busca semântica ou híbrida **não foi tentada**: o ganho possível não está medido. O filtro por data não foi medido separadamente. Conjunto pequeno: o intervalo é largo e o resultado vale para este modelo e este prompt. A ferramenta só existe no braço com `--textos`; o prompt do braço ganha a regra 9.

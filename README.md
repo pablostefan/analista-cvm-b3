@@ -26,7 +26,7 @@ flowchart LR
 | `ingestao/` | baixa os arquivos públicos, normaliza e carrega no SQLite, medindo cobertura e tempo | 1 (pronto) |
 | `mcp_server/` | cálculos determinísticos, funções das ferramentas e servidor MCP (somente leitura) | 2 (pronto) |
 | `agente/` | adaptador do Claude Code headless (`claude -p`), prompt, validação de fonte, orçamento da rodada, trace | 3 (pronto, rodada real feita) |
-| `avaliacao/` | 100 perguntas com gabarito por código, runner retomável e relatório; conjunto v2; conjunto de recuperação | 4 e 5 (pronto, 1º ciclo) |
+| `avaliacao/` | 100 perguntas com gabarito por código, runner retomável e relatório; conjunto v2; conjunto de recuperação | 4 e 5 (pronto; marco 5 fechado) |
 
 Fontes, formatos e armadilhas de cada arquivo: [docs/fontes.md](docs/fontes.md).
 
@@ -54,10 +54,13 @@ Por que o projeto é desenhado assim, com as fontes de cada decisão: [docs/fund
 | 4. Avaliação | Ressalvas | Perguntas de poucos moldes; o corretor teve bugs corrigidos depois da rodada (93% como rodou, 97% corrigido) |
 | 4b. Esclarecimento | v1 inteiro com a regra de pedir esclarecimento (ablação) | 94/100 (88 a 97%), contra 97/100; texto 12/15 por excesso de pergunta em títulos repetidos |
 | 4b. Esclarecimento | Conjunto v2 (100 perguntas novas, `claude-opus-5-5`) | 99/100 (95 a 100%); cálculo 32/32, consulta 14/14, várias ferramentas 12/12, texto 14/14 |
+| Amostra com 3 fundos substituídos | Conjuntos v1.1 e v2.1 (ADR 0016), prompt da baseline | 97/100 e 99/100 (as 9 trocadas reexecutadas: 9/9) |
+| 4b. Esclarecimento | Regra de prompt das datas inválidas (`claude-opus-5-5`) | 12/12; ferramenta chamada nas 3 de data inválida |
 | 4b. Esclarecimento | Esclarecimento desnecessário / correto (v2) | 0/88 (0 a 4%) / 12/12 (76 a 100%) |
 | 4b. Esclarecimento | O v2 separa? | **Não**: perto de 100% em cálculo e consulta. O marco 5 não começa antes de endurecê-lo |
 | 5. Busca no texto | Fatos relevantes com texto extraído / conjunto de recuperação | 177 de 177 / 60 perguntas em 30 documentos (20 ajuste, 40 teste), sem chamar o modelo |
 | 5. Busca no texto | Melhor trecho escolhido no ajuste (2000 caracteres, 20% de sobreposição), no teste | recall@3 78% (62 a 88%), recall@1 53%, MRR 0,65; trechos de 500 e 1000: recall@3 de 38% e 50% |
+| 5. Busca no texto | Agente em 19 perguntas de conteúdo, sem / com `buscar_no_texto` (`claude-opus-5-6`, mesmo modelo nos dois braços) | 0/19 (0 a 17%) / 16/19 (62 a 94%); à mão 17/19; citação 18/18 |
 | 5. Busca no texto | Onde erra | fatos relevantes parecidos da mesma empresa; palavra-chave não distingue o período. Busca semântica não tentada |
 | 7. Custo e latência | Tokens e tempo por pergunta (R$ não se aplica à assinatura) | 6,7 a 13,8 mil tokens, 4 a 7 s em média por tipo (medido no marco 4) |
 
