@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 from agente import prompt
-from agente.tipos import (FERRAMENTAS, FIM_ENTREGUE, FIM_ERRO, FIM_LIMITE_TURNOS, FIM_LIMITE_USO, FIM_NAO_LOGADO,
+from agente.tipos import (FERRAMENTA_TEXTO, FERRAMENTAS, FIM_ENTREGUE, FIM_ERRO, FIM_LIMITE_TURNOS, FIM_LIMITE_USO, FIM_NAO_LOGADO,
                           FIM_SEM_SAIDA, FIM_TEMPO, SERVIDOR, Medidas, RespostaAgente)
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -32,18 +32,19 @@ def ambiente_sem_api(base: dict | None = None) -> dict:
     return {k: v for k, v in (base if base is not None else os.environ).items() if k not in VARIAVEIS_DE_API}
 
 
-def config_mcp(db: Path) -> str:
-    return json.dumps({"mcpServers": {SERVIDOR: {
-        "command": sys.executable, "args": ["-m", "mcp_server.servidor"],
-        "env": {"ANALISTA_DB": str(Path(db).resolve()), "PYTHONPATH": str(RAIZ)}}}})
+def config_mcp(db: Path, textos: Path | None = None) -> str:
+    env = {"ANALISTA_DB": str(Path(db).resolve()), "PYTHONPATH": str(RAIZ)}
+    if textos is not None:
+        env["ANALISTA_TEXTOS"] = str(Path(textos).resolve())
+    return json.dumps({"mcpServers": {SERVIDOR: {"command": sys.executable, "args": ["-m", "mcp_server.servidor"], "env": env}}})
 
 
-def comando(claude: str, pergunta: str, db: Path, max_turnos: int, modelo: str | None = None) -> list[str]:
+def comando(claude: str, pergunta: str, db: Path, max_turnos: int, modelo: str | None = None, textos: Path | None = None) -> list[str]:
     cmd = [claude, "-p", pergunta, "--output-format", "stream-json", "--verbose",
-           "--mcp-config", config_mcp(db), "--strict-mcp-config",
-           "--tools", "", "--allowedTools", ",".join(f"mcp__{SERVIDOR}__{f}" for f in FERRAMENTAS),
+           "--mcp-config", config_mcp(db, textos), "--strict-mcp-config",
+           "--tools", "", "--allowedTools", ",".join(f"mcp__{SERVIDOR}__{f}" for f in (*FERRAMENTAS, *((FERRAMENTA_TEXTO,) if textos else ()))),
            "--permission-mode", "dontAsk", "--permission-prompts", "none",
-           "--max-turns", str(max_turnos), "--system-prompt", prompt.SISTEMA,
+           "--max-turns", str(max_turnos), "--system-prompt", prompt.sistema(textos is not None),
            "--json-schema", json.dumps(prompt.ESQUEMA), "--setting-sources", "project",
            "--disable-slash-commands", "--no-session-persistence"]
     return cmd + (["--model", modelo] if modelo else [])
@@ -131,14 +132,15 @@ def interpretar(linhas: list[str]) -> RespostaAgente:
 
 
 class ClaudeCodeHeadless:
-    def __init__(self, db: Path, claude: str = "claude", modelo: str | None = None, tempo_max_s: float = TEMPO_MAX_S):
-        self.db, self.claude, self.modelo, self.tempo_max_s = Path(db), claude, modelo, tempo_max_s
+    def __init__(self, db: Path, claude: str = "claude", modelo: str | None = None, tempo_max_s: float = TEMPO_MAX_S,
+                 textos: Path | None = None):
+        self.db, self.claude, self.modelo, self.tempo_max_s, self.textos = Path(db), claude, modelo, tempo_max_s, textos
 
     async def perguntar(self, pergunta: str, max_turnos: int) -> RespostaAgente:
         inicio = time.perf_counter()
         with tempfile.TemporaryDirectory(prefix="analista-cwd-") as pasta:   # pasta vazia: sem CLAUDE.md nem .mcp.json
             proc = await asyncio.create_subprocess_exec(
-                *comando(self.claude, pergunta, self.db, max_turnos, self.modelo), cwd=pasta, env=ambiente_sem_api(),
+                *comando(self.claude, pergunta, self.db, max_turnos, self.modelo, self.textos), cwd=pasta, env=ambiente_sem_api(),
                 stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
             try:
                 saida, err = await asyncio.wait_for(proc.communicate(), self.tempo_max_s)

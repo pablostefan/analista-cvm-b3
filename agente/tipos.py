@@ -11,6 +11,7 @@ from typing import Protocol
 STATUS = ("ok", "sem_dado", "recusa", "precisa_esclarecer")
 SERVIDOR = "analista"
 FERRAMENTAS = ("buscar_fundo", "rentabilidade_periodo", "comparar_com_cdi", "dados_companhia", "buscar_documento")
+FERRAMENTA_TEXTO = "buscar_no_texto"   # marco 5: só existe no braço com busca no texto
 
 # Como a execução terminou (campo `fim`)
 FIM_ENTREGUE = "entregue"

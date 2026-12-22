@@ -84,3 +84,33 @@ def test_conexao_do_servidor_e_somente_leitura(banco):
     check = sqlite3.connect(banco)
     assert check.execute("SELECT COUNT(*) FROM fundo").fetchone()[0] == 2
     check.close()
+
+
+def test_buscar_no_texto_so_existe_quando_a_pasta_de_textos_e_informada(tmp_path, con):
+    """Braço com busca no texto (marco 5): o servidor em outro processo registra a ferramenta só com ANALISTA_TEXTOS."""
+    import sys
+    from mcp import StdioServerParameters
+    from mcp.client.stdio import stdio_client  # noqa: F401
+    popular(con)
+    con.commit()
+    textos = tmp_path / "txt"
+    textos.mkdir()
+    (textos / "P1.txt").write_text("A administração aprovou dividendos extraordinários por ação. " * 5)
+
+    def ferramentas(extra):
+        params = StdioServerParameters(command=sys.executable, args=["-m", "mcp_server.servidor"], cwd=str(servidor._RAIZ),
+                                       env={"PATH": "/usr/bin:/bin", "ANALISTA_DB": str(tmp_path / "t.db"), "PYTHONPATH": str(servidor._RAIZ), **extra})
+
+        async def go():
+            async with Client(params) as cli:
+                nomes = {t.name for t in (await cli.list_tools()).tools}
+                r = await cli.call_tool("buscar_no_texto", {"identificador": "EMPA3", "consulta": "dividendos por ação",
+                                                            "data_inicio": "2026-01-01", "data_fim": "2026-12-31"}) if "buscar_no_texto" in nomes else None
+                return nomes, r
+        return anyio.run(go)
+
+    nomes, r = ferramentas({})
+    assert nomes == TOOLS and r is None
+    nomes, r = ferramentas({"ANALISTA_TEXTOS": str(textos)})
+    assert nomes == TOOLS | {"buscar_no_texto"} and not r.is_error
+    assert r.structured_content["trechos"][0]["protocolo"] == "P1" and r.structured_content["fonte"]

@@ -231,3 +231,14 @@ def test_parser_com_amostra_real_de_sucesso():
     assert [(c["nome"], c["erro"]) for c in r.chamadas] == [("buscar_fundo", False)]
     assert r.fontes and "Multimercado" in r.resposta and avaliar.validar(r) is None
     assert r.medidas.turnos == 3 and r.medidas.tokens_total > 0 and r.medidas.duracao_ms > 0
+
+
+def test_braco_com_texto_libera_a_ferramenta_e_a_regra_so_quando_pedido(tmp_path):
+    sem = headless.comando("claude", "p?", tmp_path / "x.db", 6)
+    com = headless.comando("claude", "p?", tmp_path / "x.db", 6, textos=tmp_path / "txt")
+    arg = lambda cmd, flag: cmd[cmd.index(flag) + 1]
+    assert "buscar_no_texto" not in arg(sem, "--allowedTools") and "ANALISTA_TEXTOS" not in arg(sem, "--mcp-config")
+    assert arg(com, "--allowedTools").endswith("mcp__analista__buscar_no_texto")
+    assert json.loads(arg(com, "--mcp-config"))["mcpServers"]["analista"]["env"]["ANALISTA_TEXTOS"].endswith("txt")
+    assert arg(sem, "--system-prompt") == prompt.SISTEMA and arg(com, "--system-prompt") == prompt.SISTEMA + prompt.REGRA_TEXTO
+    assert "buscar_no_texto" in prompt.REGRA_TEXTO and "DADOS" in prompt.REGRA_TEXTO
