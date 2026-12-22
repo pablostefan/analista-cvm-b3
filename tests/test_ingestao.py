@@ -121,6 +121,7 @@ def test_carregar_fundos_ponta_a_ponta(tmp_path, registro_zip, monkeypatch, con)
     inf = zip_de(tmp_path / "inf_diario_fi_202601.zip", {"inf_diario_fi_202601.csv": FIX / "informe_diario.csv"})
     monkeypatch.setattr(cf, "baixar", lambda url: registro_zip)
     monkeypatch.setattr(cf, "baixar_informes", lambda n: [inf])
+    monkeypatch.setattr(cf, "ARQUIVO_AMOSTRA", tmp_path / "sem_amostra_fixa.txt")   # a amostra versionada é do banco real
     stats = cf.carregar_fundos(con, por_classe=5, n_meses=1)
     assert stats["fundos_carregados"] == 2          # RF pequeno só tem cota de subclasse: inelegível
     assert stats["cotas_linhas"] == 3

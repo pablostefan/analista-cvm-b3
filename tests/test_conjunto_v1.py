@@ -29,7 +29,7 @@ def test_composicao_divisao_e_consistencia():
     assert Counter(x["split"] for x in q) == {"ajuste": 30, "teste": 70}
     assert sum(x["consistencia"] for x in q) == 30 and all(x["split"] == "teste" for x in q if x["consistencia"])
     assert {x["id"] for x in q} >= {"calc-1", "calc-4", "cons-1", "cons-2", "texto-1", "texto-2", "arm-1", "arm-2"}   # marco 3 mantido
-    assert all(x["versao"] == "v1" for x in q)
+    assert all(x["versao"] == "v1.1" for x in q)
 
 
 def test_marco3_mantem_texto_e_gabarito():

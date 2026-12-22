@@ -337,3 +337,17 @@ A escolha no ajuste (recall@3, desempate por MRR) caiu em 2000 com 20% de sobrep
 **Onde a busca erra.** Nos 12 erros do recall@5 com 2000/20% (ajuste e teste juntos), **o documento certo nem aparece**: são fatos relevantes parecidos da mesma empresa (JCP trimestral do BB, remunerações da Vale e da Petrobras, projeções) em que a palavra-chave não distingue o do período pedido. Restringir a busca aos documentos da empresa da pergunta (exploratório, como o agente faria com `buscar_documento`) quase não muda isso (recall@3 de 0,80 com 2000/20%), porque os irmãos são da mesma empresa. O que distingue é a data; filtrar por data é a hipótese seguinte, não medida.
 **O que ficou de fora.** Busca semântica ou híbrida não foi tentada neste ciclo (instalar modelo local pesa mais do que o ganho esperado antes de resolver o problema de documentos parecidos). Não há comparação do agente com e sem a ferramenta de texto: a ferramenta MCP nem existe ainda. Nenhum modelo foi chamado neste ciclo, só o plano gastou nos 3 subagentes de rascunho.
 **Limites.** 60 perguntas, 30 documentos, 7 empresas, uma só rodada (a medida é determinística, não há variação entre execuções). Perguntas escritas por modelo repetem palavras do documento, o que favorece a busca por palavra-chave; não medi o viés. O resultado vale para este corpus.
+
+## 2026-12-22, amostra de fundos com três substituições (v1.1 e v2.1)
+
+**O que mudou.** Três fundos da amostra de 50 foram substituídos pelos três próximos elegíveis por patrimônio (ADR 0016). Os outros 47 fundos e todas as suas cotas ficaram idênticos (comparação linha a linha do banco antes e depois: 695 linhas de cota saíram, 708 entraram, todas dos três fundos).
+
+**Conjuntos.** `avaliacao/trocar_fundos.py` trocou só as perguntas que citavam esses fundos: v1 para v1.1 (5 perguntas), v2 para v2.1 (4) e o conjunto do marco 3 (1). O gabarito das trocadas foi refeito por SQL; os das demais continuam batendo com o banco novo (nenhuma dependia dos fundos que saíram, nem por patrimônio nem por contagem). Hashes novos: v1.1 `86d0038ac11cc96b…`, v2.1 `4e95ceeb6d031b25…`.
+
+**Por que não regenerar tudo.** Regenerar v1 e v2 com a semente fixa sobre o banco novo muda 33 e 31 perguntas, porque a troca de três fundos desloca os sorteios. Isso invalidaria a comparação com as baselines.
+
+**Observação.** Um dos fundos que entraram teve queda de cota de cerca de 30% na janela (provavelmente distribuição, não rentabilidade). As perguntas que o usam passaram a ter percentual negativo, o que é um caso difícil legítimo para o corretor.
+
+**Histórico.** O histórico do Git foi reescrito junto com a troca do e-mail dos commits; ver `docs/historico-reescrito.md`.
+
+**Pendente.** Rodar de novo só as perguntas trocadas, com o mesmo modelo e o prompt de cada baseline, e registrar aqui os números do conjunto novo.
