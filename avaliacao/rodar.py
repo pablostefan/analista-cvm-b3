@@ -99,7 +99,16 @@ def _chaves_achadas(chaves: list[str], resposta: str) -> int:
     """Quantas chaves (número inteiro como token, palavra como trecho) aparecem na resposta normalizada."""
     r = _normalizar(resposta)
     tokens = {t.rstrip(".,") for t in re.findall(r"\d+(?:[.,/]\d+)*", r)}
-    return sum(1 for c in chaves if (c in tokens if c[0].isdigit() else c in r))
+    return sum(1 for c in chaves if _chave_na_resposta(c, r, tokens))
+
+
+def _chave_na_resposta(c: str, r: str, tokens: set[str]) -> bool:
+    """Data dd/mm/aaaa vale também em ISO e por extenso (como no corretor v2); número é token inteiro; palavra é trecho."""
+    d = re.fullmatch(r"(\d{2})/(\d{2})/(\d{4})", c)
+    if d:
+        dia, m, a = d.groups()
+        return any(f in r for f in (c, f"{a}-{m}-{dia}", f"{int(dia)} de {_MESES[int(m) - 1]} de {a}"))
+    return c in tokens if c[0].isdigit() else c in r
 
 
 def corrigir(p: dict, status: str | None, resposta: str, sinal: bool = True) -> dict:

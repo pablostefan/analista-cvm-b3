@@ -176,3 +176,20 @@ def test_carregar_ipe_filtra_amostra_e_junta_protocolo_repetido(con, tmp_path, m
     z = _zip_texto(tmp_path / "ipe.zip", {"ipe_cia_aberta_2026.csv": linhas})
     monkeypatch.setattr(cc, "baixar", lambda url: z)
     assert cc.carregar_ipe(con, 2026) == 1
+
+
+def test_excluidos_usa_lista_local_e_sem_lista_nao_exclui(tmp_path):
+    cands = [{"cnpj": "1", "partes": "FUNDO A | Gestora Beta"}, {"cnpj": "2", "partes": "FUNDO B | Outra Gestora"}]
+    assert cf.excluidos(cands, tmp_path / "nao_existe.txt") == set()
+    lista = tmp_path / "v.txt"
+    lista.write_text("\\bbeta\\b\n\n")
+    assert cf.excluidos(cands, lista) == {"1"}
+
+
+def test_amostra_com_exclusoes_pega_os_proximos_elegiveis_e_fixa_reproduz(tmp_path):
+    cands = [{"cnpj": str(i), "classe": "Renda Fixa", "partes": ""} for i in range(1, 5)] + [{"cnpj": "9", "classe": "Multimercado", "partes": ""}]
+    elegiveis = {"1", "2", "3", "4", "9"}
+    assert [c["cnpj"] for c in cf.escolher_amostra(cands, elegiveis, 2, excluir={"1"})] == ["2", "3", "9"]
+    fixa = tmp_path / "a.txt"
+    fixa.write_text("2\n3\n9\n")
+    assert [c["cnpj"] for c in cf.amostra_fixa(cands, fixa)] == ["2", "3", "9"]

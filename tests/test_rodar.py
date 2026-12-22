@@ -204,3 +204,10 @@ def test_gabarito_passagem_pede_metade_das_chaves_como_token_e_o_documento_certo
         f = {**fonte, "arquivo": arquivo}
         res = avaliar_res(entregue("ok", "Aprovou R$ 400.396.500,00 em 12/02/2026.", [f], [chamada_ok("buscar_no_texto", {}, {"fonte": [f]})]))
         assert rodar.linha(p, res, "r")["acertou"] is esperado
+
+
+def test_passagem_aceita_data_do_gabarito_em_iso_e_por_extenso():
+    g = {"metodo": "passagem", "protocolo": "P", "chaves": ["11/12/2025"]}
+    for resp in ("pago em 11/12/2025", "pago em 2025-12-11", "pago em 11 de dezembro de 2025"):
+        assert rodar.corrigir(P(g), "ok", resp)["acertou"], resp
+    assert not rodar.corrigir(P(g), "ok", "pago em 2025-12-12")["acertou"]
