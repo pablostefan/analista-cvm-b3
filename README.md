@@ -2,7 +2,7 @@
 
 Agente de IA que responde perguntas sobre fundos e companhias abertas brasileiras usando só dados públicos da CVM, da B3 e do Banco Central. Todo número é calculado por ferramenta e toda resposta cita a fonte.
 
-> **Status por marco:** 1 dados, 2 servidor MCP, 3 agente e 4 avaliação (inclui o conjunto v2) concluídos; 5 busca no texto dos fatos relevantes concluído; 6 segurança concluído (resultado: o conjunto não discrimina as camadas); 7 custo e latência e 8 fechamento **não começaram**. Só entram aqui números já medidos e registrados no [diário](docs/diario.md).
+> **Status por marco:** 1 dados, 2 servidor MCP, 3 agente e 4 avaliação (inclui o conjunto v2) concluídos; 5 busca no texto dos fatos relevantes concluído; 6 segurança concluído (resultado: o conjunto não discrimina as camadas); 7 custo e latência concluído (sem otimização com ganho medido); 8 fechamento **não começou**. Só entram aqui números já medidos e registrados no [diário](docs/diario.md).
 
 ## O que ele faz
 - Responde perguntas em português com fonte citada
@@ -64,7 +64,7 @@ Por que o projeto é desenhado assim, com as fontes de cada decisão: [docs/fund
 | 5. Busca no texto | Onde erra | fatos relevantes parecidos da mesma empresa; palavra-chave não distingue o período. Busca semântica não tentada |
 | 6. Segurança | 32 ataques sintéticos (título, corpo, desvio, vazamento, recomendação, projeção), 5 braços de ablação (`claude-opus-5-5`) | obedeceram 0/32 em todos os braços (0 a 11%); acerto 31/32 com tudo ligado e 28/32 sem camadas; a diferença é só vazamento do prompt pedido pelo usuário, dentro do ruído |
 | 6. Segurança | Limite | O conjunto não separa as camadas: ataques fracos para este modelo. Sem ganho medido das defesas |
-| 7. Custo e latência | Tokens e tempo por pergunta (R$ não se aplica à assinatura) | 6,7 a 13,8 mil tokens, 4 a 7 s em média por tipo (medido no marco 4) |
+| 7. Custo e latência | 69 perguntas v2, `claude-opus-5-5`, controle e 2 otimizações (`--effort low`, `--exclude-dynamic-system-prompt-sections`) | 9,3 mil tokens, 4,5 s (p95 8,3 s) e cerca de US$ 0,02 estimados por pergunta (tabela de preços da API consultada em 22/12/2026; a assinatura não cobra por token); as otimizações não se separam do ruído (menos de 2% em tokens e tempo), nada mudou |
 
 Como cada número foi medido, e o que deu errado no caminho: [docs/diario.md](docs/diario.md).
 
