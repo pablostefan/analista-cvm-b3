@@ -15,3 +15,6 @@ Status: aceita como hipótese de trabalho (medir no conjunto v2)
 
 ---
 **Conferência das fontes (2026-12-16, leitura automática das páginas).** As frases sobre a página da Anthropic e sobre o artigo 2605.25284 batem com o texto. No artigo 2311.09469, o abstract confirma a divisão em três subtarefas, mas **não** diz que "perguntar sempre é ruim": isso é leitura nossa, não afirmação dos autores.
+
+---
+**Adendo (2026-12-22).** As datas válidas mais próximas agora saem da ferramenta (erro de data inexistente e de período invertido), com teste. Na rodada `v2-adendo-0013` (3 datas inválidas e 9 controles claros) o agente acertou as 12, sem esclarecimento desnecessário, mas **não chamou ferramenta nas 3 de data inválida** e calculou as opções sozinho: o ponto 1 da decisão ("opções devolvidas pelas ferramentas") ainda não vale nesse caminho. Corrigir exigiria uma regra de prompt; decisão pendente.
