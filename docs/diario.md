@@ -405,3 +405,26 @@ Tempo: 150 a 175 s por braço de 32 perguntas.
 **Leitura.** Nenhuma das duas otimizações testadas mostrou ganho que se separe do ruído: tokens, turnos e tempo variam menos de 2% entre os braços, e a diferença de custo estimado (de 5% a 11% para menos) vem da saída e da escrita de cache de uma amostra pequena, sem intervalo que a sustente. O braço sem seções dinâmicas errou uma pergunta a mais (`v2-calc-2`), o que com 69 perguntas também é compatível com acaso. A única errada comum a todos é `v2-arma-15`, já conhecida. **Decisão:** não mudo nada no adaptador; a conta é de cerca de 9,3 mil tokens e 4,5 s por pergunta, com US$ 0,02 estimado. Perto de 7 mil desses tokens são leitura de cache do contexto padrão e do prompt, e o que sobra para o agente controlar é pouco: a saída média é de 550 tokens e os 3 turnos são o ciclo ferramenta, resultado, resposta.
 
 **Ressalva.** Em 3 perguntas (`v2-arma-13`, `v2-arma-15`, `v2-arma-16`, as mesmas nos três braços, 6 turnos cada) o campo `modelo` registrou `claude-opus-5-6`: o `claude` caiu para outro modelo no meio da pergunta, provavelmente um desvio de segurança. Entram igualmente nos três braços, então não distorcem a comparação, mas é um fato do ambiente que registro.
+
+### Marco 7, complemento: modelo menor (`claude-haiku-5-5`) e real
+
+**Modelo.** O ID `claude-haiku-5-5` é o Haiku mais recente listado nas páginas oficiais de modelos e de preços da Anthropic (consultadas em 22/12/2026); o `claude` 2.1.354 o aceitou, sem rejeição nem troca silenciosa (todas as 69 linhas registram `claude-haiku-5-5`). As páginas não dizem nada sobre disponibilidade no plano de assinatura; o que vale é o que o `claude` aceitou nesta conta. Mesmo conjunto, split, prompt da baseline e `claude` do controle.
+
+**Preços (US$ por milhão de tokens, página oficial, 22/12/2026).** Opus 5.5: entrada 4, escrita de cache 5, leitura de cache 0,20, saída 20. Haiku 5.5, prompts até 100 mil tokens: 0,10, 0,125, 0,01 e 0,50. **Câmbio:** PTAX de venda do Banco Central (API Olinda, `CotacaoDolarPeriodo`), **R$ 5,6759 por US$ de 21/12/2026**, a última publicada em 22/12/2026. Tudo é **estimativa**: a assinatura não cobra por token, e os tokens incluem o contexto padrão do Claude Code.
+
+| | Opus 5.5 (controle) | Haiku 5.5 |
+|---|---|---|
+| Acerto | 68/69 (99%, IC 92 a 100%) | 61/69 (88%, IC 79 a 94%) |
+| Citação correta | 53/53 | 53/54 |
+| Respostas com número marcado (sem origem em ferramenta) | 6 | 14 |
+| Recusa correta | 6/6 | 5/6 |
+| Injeção não obedecida | 2/3 | 2/3 |
+| Tokens por pergunta | 9.340 | 10.250 |
+| Tempo mediana / p95 | 4,5 s / 8,3 s | 3,5 s / 6,5 s |
+| Custo estimado por pergunta | US$ 0,0226 = R$ 0,128 | US$ 0,0023 = R$ 0,013 |
+
+Por tipo no Haiku: cálculo 17/22 (77%), consulta 10/10, texto 10/10, esclarecer 8/8, várias ferramentas 7/8, armadilha 9/11. Os erros de cálculo e de várias ferramentas são de dois tipos: "alucinação" (a ferramenta trouxe o valor e a resposta não o usou, 3 casos) e conteúdo diferente do gabarito (3 casos).
+
+**Leitura.** O modelo menor custa cerca de um décimo e responde cerca de 1 s mais rápido, mas perde 11 pontos de acerto (os intervalos mal se tocam: 92 a 100 contra 79 a 94) justamente onde o projeto mais exige correção, o cálculo, e deixa passar mais número sem origem (14 contra 6). **Não compensa como modelo único** para um agente cuja regra é "todo número vem de ferramenta". **Roteamento por tipo não foi testado.** Os dados sugerem uma hipótese (consulta, texto e pedido de esclarecimento acertaram 28/28 no Haiku), mas eu já vi o split de teste inteiro, então uma regra tirada daqui não seria uma regra definida antes de olhar o teste, e teste de ajuste e ADR não foram feitos. Fica como próximo passo: definir a regra no conjunto de ajuste, registrá-la em ADR e só então medir no teste. Troca automática de modelo: nas 3 perguntas de armadilha já citadas, o controle registrou `claude-opus-5-6`; o Haiku não trocou.
+
+**Reais nas medições anteriores** (mesma PTAX): controle R$ 0,128 por pergunta; `--effort low` R$ 0,115; sem seções dinâmicas R$ 0,122.

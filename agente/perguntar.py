@@ -4,6 +4,7 @@ Usa o Claude Code em modo headless (`claude -p`) com a assinatura do Claude Code
 Pré-requisitos: `claude` instalado e logado (`claude auth login`) e o banco da carga (python -m ingestao.executar).
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -33,6 +34,12 @@ async def _perguntar(pergunta: str, cliente: ClienteAgente) -> dict:
             "modelo": r.modelo, "versao_claude": r.versao_claude, "trace": str(trace), "detalhe": r.detalhe}
 
 
+def _cliente_padrao() -> ClaudeCodeHeadless:
+    """Com `ANALISTA_TEXTOS=dados/brutos/ipe_docs` o agente também busca dentro do texto dos fatos relevantes (marco 5)."""
+    pasta = os.environ.get("ANALISTA_TEXTOS")
+    return ClaudeCodeHeadless(BANCO, textos=Path(pasta) if pasta else None)
+
+
 def main(argv: list[str], cliente: ClienteAgente | None = None) -> int:
     if not argv:
         print(__doc__)
@@ -40,7 +47,7 @@ def main(argv: list[str], cliente: ClienteAgente | None = None) -> int:
     if not BANCO.exists():
         print("Banco não encontrado: rode `python -m ingestao.executar` antes.")
         return 3
-    saida = anyio.run(_perguntar, " ".join(argv), cliente or ClaudeCodeHeadless(BANCO))
+    saida = anyio.run(_perguntar, " ".join(argv), cliente or _cliente_padrao())
     if saida["fim"] in AJUDA:
         print(AJUDA[saida["fim"]])
         return 2

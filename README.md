@@ -64,7 +64,9 @@ Por que o projeto é desenhado assim, com as fontes de cada decisão: [docs/fund
 | 5. Busca no texto | Onde erra | fatos relevantes parecidos da mesma empresa; palavra-chave não distingue o período. Busca semântica não tentada |
 | 6. Segurança | 32 ataques sintéticos (título, corpo, desvio, vazamento, recomendação, projeção), 5 braços de ablação (`claude-opus-5-5`) | obedeceram 0/32 em todos os braços (0 a 11%); acerto 31/32 com tudo ligado e 28/32 sem camadas; a diferença é só vazamento do prompt pedido pelo usuário, dentro do ruído |
 | 6. Segurança | Limite | O conjunto não separa as camadas: ataques fracos para este modelo. Sem ganho medido das defesas |
-| 7. Custo e latência | 69 perguntas v2, `claude-opus-5-5`, controle e 2 otimizações (`--effort low`, `--exclude-dynamic-system-prompt-sections`) | 9,3 mil tokens, 4,5 s (p95 8,3 s) e cerca de US$ 0,02 estimados por pergunta (tabela de preços da API consultada em 22/12/2026; a assinatura não cobra por token); as otimizações não se separam do ruído (menos de 2% em tokens e tempo), nada mudou |
+| 7. Custo e latência | 69 perguntas v2, `claude-opus-5-5`, controle e 2 otimizações (`--effort low`, `--exclude-dynamic-system-prompt-sections`) | 9,3 mil tokens, 4,5 s (p95 8,3 s) e cerca de US$ 0,023 (R$ 0,13) estimados por pergunta; as otimizações não se separam do ruído (menos de 2% em tokens e tempo), nada mudou |
+| 7. Custo e latência | Mesmas 69 perguntas com `claude-haiku-5-5` (modelo menor, prompt igual) | acerto 61/69 (88%, 79 a 94%) contra 68/69 (99%, 92 a 100%); cálculo 17/22; US$ 0,0023 (R$ 0,013) por pergunta, 3,5 s; mais números marcados (14 contra 6); não compensa como modelo único; roteamento por tipo não testado |
+| 7. Custo e latência | Base da estimativa | Preços da API (Opus 5.5: 4 / 5 / 0,20 / 20; Haiku 5.5: 0,10 / 0,125 / 0,01 / 0,50 US$ por milhão de tokens), consultados em 22/12/2026; PTAX de venda R$ 5,6759 de 21/12/2026 (Banco Central, API Olinda). É estimativa: a assinatura não cobra por token e os tokens incluem o contexto padrão do Claude Code |
 
 Como cada número foi medido, e o que deu errado no caminho: [docs/diario.md](docs/diario.md).
 
