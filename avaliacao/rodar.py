@@ -309,6 +309,7 @@ def main(argv: list[str], clientes: dict[str, ClienteAgente] | None = None) -> i
     a.add_argument("--split", default="todos", choices=["todos", "teste", "ajuste"])
     a.add_argument("--so")
     a.add_argument("--so-consistencia", action="store_true")
+    a.add_argument("--modelo", default="claude-opus-5-5", help="modelo do agente, fixo: o padrão do claude mudou para 5-6 sem aviso")
     a.add_argument("--prompt-baseline", action="store_true", help="prompt das baselines v1/v2 (sem a regra 8)")
     a.add_argument("--textos", action="store_true", help="braço com a ferramenta buscar_no_texto (marco 5)")
     a.add_argument("--max-tokens", type=int, default=1_200_000)
@@ -321,7 +322,7 @@ def main(argv: list[str], clientes: dict[str, ClienteAgente] | None = None) -> i
         if not BANCO.exists():
             print("Banco não encontrado: rode `python -m ingestao.executar` antes.")
             return 3
-        clientes = {"real": ClaudeCodeHeadless(BANCO, textos=PASTA_TEXTOS if o.textos else None, baseline=o.prompt_baseline), "sintetico": ClaudeCodeHeadless(banco_sintetico.construir()),
+        clientes = {"real": ClaudeCodeHeadless(BANCO, textos=PASTA_TEXTOS if o.textos else None, baseline=o.prompt_baseline, modelo=o.modelo), "sintetico": ClaudeCodeHeadless(banco_sintetico.construir()),
                     "sintetico2": ClaudeCodeHeadless(banco_sintetico.construir(RAIZ / "dados" / "sintetico_v2.db", gerar_v2.INJECOES))}
     SAIDA.mkdir(parents=True, exist_ok=True)
     arquivo, meta_arq = SAIDA / f"{o.rodada}.jsonl", SAIDA / f"{o.rodada}.meta.json"
