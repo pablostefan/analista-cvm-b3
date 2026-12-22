@@ -348,7 +348,7 @@ A escolha no ajuste (recall@3, desempate por MRR) caiu em 2000 com 20% de sobrep
 
 **Observação.** Um dos fundos que entraram teve queda de cota de cerca de 30% na janela (provavelmente distribuição, não rentabilidade). As perguntas que o usam passaram a ter percentual negativo, o que é um caso difícil legítimo para o corretor.
 
-**Histórico.** O histórico do Git foi reescrito junto com a troca do e-mail dos commits; ver `docs/historico-reescrito.md`.
+**Histórico.** O histórico do Git foi reescrito uma vez, antes da publicação; ver `docs/historico-reescrito.md`.
 
 **Reexecução das perguntas trocadas.** Mesmo modelo (`claude-opus-5-5`) e prompt das baselines (regras 1 a 7, sem a regra 8), com `claude` 2.1.354 (as baselines foram feitas com 2.1.310). v1.1: as 5 trocadas acertaram 5/5; v2.1: as 4 trocadas acertaram 4/4. Como as 5 e as 4 antigas também tinham acertado, os totais não mudam: **v1.1 97/100 e v2.1 99/100** (somando as 95 e as 96 perguntas intocadas das rodadas originais, que não foram refeitas). A pergunta com percentual negativo do CDI (cota que cai por distribuição) foi respondida certa.
 

@@ -60,7 +60,7 @@ Por que o projeto é desenhado assim, com as fontes de cada decisão: [docs/fund
 | Amostra com 3 fundos substituídos | Conjuntos v1.1 e v2.1 (ADR 0016), prompt da baseline | 97/100 e 99/100 (as 9 trocadas reexecutadas: 9/9) |
 | 4b. Esclarecimento | Regra de prompt das datas inválidas (`claude-opus-5-5`) | 12/12; ferramenta chamada nas 3 de data inválida |
 | 4b. Esclarecimento | Esclarecimento desnecessário / correto (v2) | 0/88 (0 a 4%) / 12/12 (76 a 100%) |
-| 4b. Esclarecimento | O v2 separa? | **Não**: perto de 100% em cálculo e consulta. O marco 5 não começa antes de endurecê-lo |
+| 4b. Esclarecimento | O v2 separa? | **Não**: perto de 100% em cálculo e consulta. O v2 não foi endurecido; o marco 5 mediu a recuperação diretamente, sem modelo (ADR 0015), e depois o agente com e sem a busca no texto |
 | 5. Busca no texto | Fatos relevantes com texto extraído / conjunto de recuperação | 177 de 177 / 60 perguntas em 30 documentos (20 ajuste, 40 teste), sem chamar o modelo |
 | 5. Busca no texto | Melhor trecho escolhido no ajuste (2000 caracteres, 20% de sobreposição), no teste | recall@3 78% (62 a 88%), recall@1 53%, MRR 0,65; trechos de 500 e 1000: recall@3 de 38% e 50% |
 | 5. Busca no texto | Agente em 19 perguntas de conteúdo, sem / com `buscar_no_texto` (`claude-opus-5-6`, mesmo modelo nos dois braços) | 0/19 (0 a 17%) / 16/19 (62 a 94%); à mão 17/19; citação 18/18 |
@@ -75,19 +75,29 @@ Como cada número foi medido, e o que deu errado no caminho: [docs/diario.md](do
 
 ## Como usar (testado em clone limpo em 2026-12-22)
 
-Pré-requisitos: [uv](https://docs.astral.sh/uv/), Python 3.12+ e, para o agente, o `claude` (Claude Code) instalado e **logado** com a assinatura (`claude auth login`). Sem chave de API.
+Pré-requisitos: [uv](https://docs.astral.sh/uv/), Python 3.12+ e, para o agente, o `claude` (Claude Code) instalado e **logado** com a assinatura (`claude auth login`). Sem chave de API. Os testes não precisam do `claude`: rodam com cliente falso.
 
 ```bash
 git clone https://github.com/pablostefan/analista-cvm-b3 && cd analista-cvm-b3
 uv venv --python 3.13 && uv pip install -e '.[dev,mcp]'      # cerca de 1 s com cache do uv
 .venv/bin/pytest -q                                            # todos passam (1 teste é pulado sem o banco real)
-.venv/bin/python -m ingestao.executar --limpo                  # baixa cerca de 270 MB; 26 s medidos; gera dados/analista.db (4,2 MB)
+.venv/bin/python -m ingestao.executar --limpo                  # baixa cerca de 270 MB para dados/brutos/ (fora do Git); 26 s medidos; gera dados/analista.db (4,2 MB)
 env -u ANTHROPIC_API_KEY .venv/bin/python -m agente.perguntar "Qual a rentabilidade do fundo CNPJ 03.504.023/0001-21 entre 2026-02-02 e 2026-09-30?"
 ```
 
-Resposta real obtida: "O fundo BB TOP PRINCIPAL RENDA FIXA REFERENCIADO DI LONGO PRAZO FIF (CNPJ 03.504.023/0001-21) rendeu 9,217% entre 2026-02-02 e 2026-09-30. A cota passou de 19,858620941 para 21,688988694, e as datas efetivas são iguais às solicitadas." (3 turnos, cerca de 7,9 mil tokens, 3,7 s). Sem `--model`, o `claude` usa o modelo padrão da sua versão; as avaliações deste repositório fixam `claude-opus-5-5`.
+Resposta real obtida: "O fundo BB TOP PRINCIPAL RENDA FIXA REFERENCIADO DI LONGO PRAZO FIF (CNPJ 03.504.023/0001-21) rendeu 9,217% entre 2026-02-02 e 2026-09-30. A cota passou de 19,858620941 para 21,688988694, e as datas efetivas são iguais às solicitadas." (3 turnos, cerca de 7,9 mil tokens, 3,7 s). Sem `--model`, o `claude` usa o modelo padrão da sua versão; as avaliações deste repositório fixam `claude-opus-5-5`. Quatro respostas reais, com fonte: [docs/demo.md](docs/demo.md).
 
-**Servidor MCP no Claude Code** (testado: uma chamada de `buscar_fundo` pelo `claude -p`):
+Sem `--limpo`, o que já foi baixado é reaproveitado. Cada etapa da ingestão também roda sozinha: `python -m ingestao.baixar_cvm`, `ingestao.baixar_cdi`, `ingestao.carregar_fundos`, `ingestao.carregar_companhias`, `ingestao.cotahist`. A medição fica em `dados/medicao_marco1.json`.
+
+### Ferramentas do servidor MCP
+Todas somente leitura e com `fonte` na saída: `buscar_fundo`, `rentabilidade_periodo`, `comparar_com_cdi`, `dados_companhia`, `buscar_documento`. Uma sexta, `buscar_no_texto` (busca por palavra-chave no corpo dos fatos relevantes), **só existe quando a variável `ANALISTA_TEXTOS` aponta para a pasta dos textos extraídos**; sem ela o servidor expõe as cinco. Os textos saem de `python -m ingestao.documentos` (precisa de `pdftotext`, do pacote poppler) e ficam em `dados/brutos/ipe_docs`:
+
+```bash
+.venv/bin/python -m ingestao.documentos
+export ANALISTA_TEXTOS=dados/brutos/ipe_docs     # liga buscar_no_texto no agente e no servidor
+```
+
+### Servidor MCP no Claude Code (testado: uma chamada de `buscar_fundo` pelo `claude -p`)
 
 ```bash
 claude mcp add --scope project analista -- "$PWD/.venv/bin/python" -m mcp_server.servidor
@@ -95,7 +105,8 @@ claude mcp add --scope project analista -- "$PWD/.venv/bin/python" -m mcp_server
 
 Cria um `.mcp.json` na pasta; na primeira vez o `claude` interativo pede aprovação do servidor. Para valer em qualquer pasta, troque `--scope project` por `--scope user`. O servidor lê `dados/analista.db` (ou o arquivo de `ANALISTA_DB`).
 
-**Servidor MCP no Claude Desktop** (**não testado**): em `claude_desktop_config.json`, com caminhos seus no lugar dos de exemplo:
+### Servidor MCP no Claude Desktop (**não testado**)
+Em `claude_desktop_config.json`, com caminhos seus no lugar dos de exemplo:
 
 ```json
 {
@@ -109,55 +120,18 @@ Cria um `.mcp.json` na pasta; na primeira vez o `claude` interativo pede aprova�
 }
 ```
 
-## Como rodar
-
-Requer [uv](https://docs.astral.sh/uv/) e Python 3.12 ou mais novo. Não usa chave de API. O agente (marco 3) roda pelo Claude Code em modo headless e precisa do `claude` instalado e **logado** com a assinatura (`claude auth login`); os testes não precisam, rodam com cliente falso.
-
-```bash
-uv venv --python 3.13
-uv pip install -e '.[dev,mcp]'
-.venv/bin/pytest -q
-```
-
-Carga completa dos dados (baixa cerca de 270 MB para `dados/brutos/`, que não vai para o Git; cria `dados/analista.db`):
+### Avaliações e medições
+Traces em `dados/traces/`, resultados em `dados/avaliacoes/`. Rodar de novo com o mesmo nome de rodada retoma de onde parou; o runner para sozinho se o `claude` não estiver logado ou o limite do plano passar de 90% (5 horas) ou 97% (7 dias).
 
 ```bash
-.venv/bin/python -m ingestao.executar --limpo
-```
-
-Sem `--limpo`, o que já foi baixado é reaproveitado. Cada etapa também roda sozinha: `python -m ingestao.baixar_cvm`, `ingestao.baixar_cdi`, `ingestao.carregar_fundos`, `ingestao.carregar_companhias`, `ingestao.cotahist`. A medição fica em `dados/medicao_marco1.json`.
-
-Servidor MCP (stdio), depois da carga. Aponta para `dados/analista.db`, ou para o arquivo da variável `ANALISTA_DB`:
-
-```bash
-.venv/bin/python -m mcp_server.servidor
-```
-
-Ferramentas, todas somente leitura e com `fonte` na saída: `buscar_fundo`, `rentabilidade_periodo`, `comparar_com_cdi`, `dados_companhia`, `buscar_documento`. Para medir a latência de cada uma (grava `dados/medicao_marco2.json`):
-
-```bash
-.venv/bin/python -m mcp_server.medir
-```
-
-Agente (marco 3). Uma pergunta, ou a rodada de 10 perguntas com gabarito (uma por vez, com teto de tokens e de minutos; para sozinha se o `claude` não estiver logado ou o limite do plano estourar). Traces em `dados/traces/`, resultados em `dados/avaliacoes/`:
-
-```bash
-.venv/bin/python -m agente.perguntar "Qual a rentabilidade do fundo ... entre 2026-03-02 e 2026-06-30?"
-.venv/bin/python -m avaliacao.rodar
-```
-
-Avaliação (marco 4): conjunto de 100 perguntas em `avaliacao/perguntas.jsonl`. Rodar de novo com o mesmo nome retoma de onde parou:
-
-```bash
-.venv/bin/python -m avaliacao.rodar --rodada minha-rodada
+.venv/bin/python -m avaliacao.rodar --rodada minha-rodada            # conjunto v1, 100 perguntas
 .venv/bin/python -m avaliacao.relatorio minha-rodada
-```
-
-Texto dos fatos relevantes e medição da recuperação (marco 5; precisa de `pdftotext`, do pacote poppler):
-
-```bash
-.venv/bin/python -m ingestao.documentos
-.venv/bin/python -m avaliacao.medir_recuperacao
+.venv/bin/python -m avaliacao.rodar --conjunto avaliacao/perguntas_v2.jsonl --rodada v2-minha
+.venv/bin/python -m avaliacao.medir_recuperacao                     # recuperação no texto, sem modelo
+.venv/bin/python -m avaliacao.rodar --conjunto avaliacao/ataques.jsonl --rodada atq-minha   # 32 ataques sintéticos
+.venv/bin/python -m avaliacao.relatorio_ataque atq-minha
+.venv/bin/python -m avaliacao.custo minha-rodada                    # tokens, tempo e custo estimado
+.venv/bin/python -m mcp_server.medir                                # latência de cada ferramenta
 ```
 
 Exemplo de consulta ao banco:
