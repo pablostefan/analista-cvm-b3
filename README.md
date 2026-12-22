@@ -2,7 +2,7 @@
 
 Agente de IA que responde perguntas sobre fundos e companhias abertas brasileiras usando só dados públicos da CVM, da B3 e do Banco Central. Todo número é calculado por ferramenta e toda resposta cita a fonte.
 
-> **Status:** marcos 1 a 4 concluídos e primeiro ciclo do marco 5 (busca no texto dos fatos relevantes, medida sem modelo). A ferramenta de busca no texto ainda não está ligada ao agente. Veja o [diário](docs/diario.md).
+> **Status por marco:** 1 dados, 2 servidor MCP, 3 agente e 4 avaliação (inclui o conjunto v2) concluídos; 5 busca no texto dos fatos relevantes **em andamento** (recuperação medida, ferramenta ainda não ligada ao agente); 6 segurança, 7 custo e latência e 8 fechamento **não começaram**. Só entram aqui números já medidos e registrados no [diário](docs/diario.md).
 
 ## O que ele faz
 - Responde perguntas em português com fonte citada
