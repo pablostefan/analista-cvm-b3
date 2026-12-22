@@ -52,6 +52,10 @@ Por que o projeto é desenhado assim, com as fontes de cada decisão: [docs/fund
 | 4. Avaliação | Consistência pass^3 (30 perguntas, 3 execuções) | 1,00 |
 | 4. Avaliação | Números sem origem em ferramenta | nenhum valor financeiro; 1 número de conhecimento do modelo (os 28 dias de fevereiro) |
 | 4. Avaliação | Ressalvas | Perguntas de poucos moldes; o corretor teve bugs corrigidos depois da rodada (93% como rodou, 97% corrigido) |
+| 4b. Esclarecimento | v1 inteiro com a regra de pedir esclarecimento (ablação) | 94/100 (88 a 97%), contra 97/100; texto 12/15 por excesso de pergunta em títulos repetidos |
+| 4b. Esclarecimento | Conjunto v2 (100 perguntas novas, `claude-opus-5-5`) | 99/100 (95 a 100%); cálculo 32/32, consulta 14/14, várias ferramentas 12/12, texto 14/14 |
+| 4b. Esclarecimento | Esclarecimento desnecessário / correto (v2) | 0/88 (0 a 4%) / 12/12 (76 a 100%) |
+| 4b. Esclarecimento | O v2 separa? | **Não**: perto de 100% em cálculo e consulta. O marco 5 não começa antes de endurecê-lo |
 | 7. Custo e latência | Tokens e tempo por pergunta (R$ não se aplica à assinatura) | 6,7 a 13,8 mil tokens, 4 a 7 s em média por tipo (medido no marco 4) |
 
 Como cada número foi medido, e o que deu errado no caminho: [docs/diario.md](docs/diario.md).
