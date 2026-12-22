@@ -9,7 +9,7 @@ Nada aqui depende do SDK `mcp`: o servidor só registra estas funções. Regras:
 import re
 import sqlite3
 import unicodedata
-from datetime import date
+from datetime import date, timedelta
 from typing import TypedDict
 
 from mcp_server import calculos
@@ -139,14 +139,24 @@ def validar_data(valor: str, campo: str) -> str:
     try:
         date.fromisoformat(valor)
     except ValueError:
-        raise ErroFerramenta(f"{campo} não é uma data válida: '{valor}'") from None
+        raise ErroFerramenta(f"{campo} não é uma data válida: '{valor}'{_vizinhas(valor)}") from None
     return valor
+
+
+def _vizinhas(valor: str) -> str:
+    """Dia que não existe no mês (30/02): devolve o último dia do mês e o primeiro do seguinte. Mês ou ano inválido: nada."""
+    ano, mes, dia = int(valor[:4]), int(valor[5:7]), int(valor[8:10])
+    if not (1 <= mes <= 12 and 1 <= ano <= 9998) or dia < 1:
+        return ""
+    ultimo = (date(ano + (mes == 12), mes % 12 + 1, 1) - timedelta(days=1))
+    return f". Datas válidas mais próximas: {ultimo.isoformat()} (último dia do mês) ou {(ultimo + timedelta(days=1)).isoformat()} (primeiro dia do mês seguinte)"
 
 
 def validar_periodo(inicio: str, fim: str) -> tuple[str, str]:
     inicio, fim = validar_data(inicio, "data_inicio"), validar_data(fim, "data_fim")
     if inicio >= fim:
-        raise ErroFerramenta(f"período inválido: data_inicio ({inicio}) precisa ser anterior a data_fim ({fim})")
+        raise ErroFerramenta(f"período inválido: data_inicio ({inicio}) precisa ser anterior a data_fim ({fim}). "
+                             f"Se a ordem foi trocada: data_inicio={fim}, data_fim={inicio} (confirme com o usuário antes de usar)")
     return inicio, fim
 
 

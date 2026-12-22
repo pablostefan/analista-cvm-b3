@@ -177,3 +177,21 @@ def test_buscar_documento_erros(base):
         c.buscar_documento(base, "EMPB3", "2026-01-01", "2026-12-31")
     with pytest.raises(c.ErroFerramenta, match="período inválido"):
         c.buscar_documento(base, "EMPA3", "2026-12-31", "2026-01-01")
+
+
+def test_data_inexistente_sugere_as_datas_validas_mais_proximas():
+    """ADR 0013, adendo: as opções vêm da ferramenta, não do modelo."""
+    with pytest.raises(c.ErroFerramenta, match=r"2026-02-28.*2026-03-01"):
+        c.validar_data("2026-02-30", "data_inicio")
+    with pytest.raises(c.ErroFerramenta, match=r"2024-02-29.*2024-03-01"):
+        c.validar_data("2024-02-31", "data_fim")
+    with pytest.raises(c.ErroFerramenta, match=r"2026-04-30.*2026-05-01"):
+        c.validar_data("2026-04-31", "data_inicio")
+    with pytest.raises(c.ErroFerramenta, match="não é uma data válida") as e:
+        c.validar_data("2026-13-01", "data_inicio")   # mês inexistente: sem sugestão inventada
+    assert "mais próximas" not in str(e.value)
+
+
+def test_periodo_invertido_informa_a_ordem_certa_sem_aplicar():
+    with pytest.raises(c.ErroFerramenta, match=r"data_inicio=2026-03-02.*data_fim=2026-09-30"):
+        c.validar_periodo("2026-09-30", "2026-03-02")
