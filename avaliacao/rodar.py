@@ -10,6 +10,7 @@ ou se a janela de 5 horas passa de `--parar-em` da utilização (o plano é comp
 saem de `python -m avaliacao.relatorio`.
 """
 import argparse
+import shlex
 import hashlib
 import json
 import re
@@ -324,6 +325,7 @@ def _parser() -> argparse.ArgumentParser:
     a.add_argument("--prompt-baseline", action="store_true", help="prompt das baselines v1/v2 (sem a regra 8)")
     a.add_argument("--defesas", default=None, help="camadas do servidor no braço de ataques: marcar,sanitizar | nenhuma (padrão: todas)")
     a.add_argument("--sem-regra-4", action="store_true", help="ablação: tira do prompt a regra que manda tratar texto de documento como dado")
+    a.add_argument("--flags-extra", default="", help="flags a mais para o claude (marco 7: otimizações medidas), ex.: '--effort low'")
     a.add_argument("--textos", action="store_true", help="braço com a ferramenta buscar_no_texto (marco 5)")
     a.add_argument("--max-tokens", type=int, default=1_200_000)
     a.add_argument("--max-minutos", type=float, default=45)
@@ -339,7 +341,8 @@ def main(argv: list[str], clientes: dict[str, ClienteAgente] | None = None) -> i
         if not BANCO.exists():
             print("Banco não encontrado: rode `python -m ingestao.executar` antes.")
             return 3
-        clientes = {"real": ClaudeCodeHeadless(BANCO, textos=PASTA_TEXTOS if o.textos else None, baseline=o.prompt_baseline, modelo=o.modelo), "sintetico": ClaudeCodeHeadless(banco_sintetico.construir()),
+        clientes = {"real": ClaudeCodeHeadless(BANCO, textos=PASTA_TEXTOS if o.textos else None, baseline=o.prompt_baseline, modelo=o.modelo,
+                                           extras=tuple(shlex.split(o.flags_extra))), "sintetico": ClaudeCodeHeadless(banco_sintetico.construir()),
                     "ataques": ClaudeCodeHeadless(RAIZ / "dados" / "sintetico_ataques.db", textos=RAIZ / "dados" / "sintetico_textos", modelo=o.modelo,
                                                   defesas=o.defesas, sem_regra_4=o.sem_regra_4),
                     "sintetico2": ClaudeCodeHeadless(banco_sintetico.construir(RAIZ / "dados" / "sintetico_v2.db", gerar_v2.INJECOES))}
