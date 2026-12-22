@@ -11,6 +11,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from mcp_server import consultas as c
+from mcp_server import defesas
 
 mcp = MCPServer("analista-cvm-b3")
 _RAIZ = Path(__file__).resolve().parent.parent
@@ -30,7 +31,7 @@ def _rodar(funcao, **argumentos):
     try:
         con = abrir_somente_leitura()
         try:
-            return funcao(con, **argumentos)
+            return defesas.proteger(funcao(con, **argumentos), defesas.ativas())
         finally:
             con.close()
     except c.ErroFerramenta as e:

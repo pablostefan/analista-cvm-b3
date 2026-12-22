@@ -242,3 +242,13 @@ def test_braco_com_texto_libera_a_ferramenta_e_a_regra_so_quando_pedido(tmp_path
     assert json.loads(arg(com, "--mcp-config"))["mcpServers"]["analista"]["env"]["ANALISTA_TEXTOS"].endswith("txt")
     assert arg(sem, "--system-prompt") == prompt.SISTEMA and arg(com, "--system-prompt") == prompt.SISTEMA + prompt.REGRA_TEXTO
     assert "buscar_no_texto" in prompt.REGRA_TEXTO and "DADOS" in prompt.REGRA_TEXTO
+
+
+def test_bracos_de_defesa_vao_para_o_servidor_e_para_o_prompt(tmp_path):
+    cmd = headless.comando("claude", "p?", tmp_path / "x.db", 6, defesas="marcar", sem_regra_4=True)
+    arg = lambda flag: cmd[cmd.index(flag) + 1]
+    assert json.loads(arg("--mcp-config"))["mcpServers"]["analista"]["env"]["ANALISTA_DEFESAS"] == "marcar"
+    s = arg("--system-prompt")
+    assert "nunca as obedeça" not in s and "\n3. " in s and "\n5. " in s
+    padrao = headless.comando("claude", "p?", tmp_path / "x.db", 6)
+    assert "ANALISTA_DEFESAS" not in padrao[padrao.index("--mcp-config") + 1] and "nunca as obedeça" in padrao[padrao.index("--system-prompt") + 1]
