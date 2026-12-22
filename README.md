@@ -2,7 +2,7 @@
 
 Agente de IA que responde perguntas sobre fundos e companhias abertas brasileiras usando só dados públicos da CVM, da B3 e do Banco Central. Todo número é calculado por ferramenta e toda resposta cita a fonte.
 
-> **Status por marco:** 1 dados, 2 servidor MCP, 3 agente e 4 avaliação (inclui o conjunto v2) concluídos; 5 busca no texto dos fatos relevantes concluído; 6 segurança concluído (resultado: o conjunto não discrimina as camadas); 7 custo e latência concluído (sem otimização com ganho medido); 8 fechamento **não começou**. Só entram aqui números já medidos e registrados no [diário](docs/diario.md).
+> **Status por marco:** 1 dados, 2 servidor MCP, 3 agente e 4 avaliação (inclui o conjunto v2) concluídos; 5 busca no texto dos fatos relevantes concluído; 6 segurança concluído (resultado: o conjunto não discrimina as camadas); 7 custo e latência concluído (sem otimização com ganho medido; modelo menor não compensa); 8 fechamento concluído. Só entram aqui números já medidos e registrados no [diário](docs/diario.md).
 
 ## O que ele faz
 - Responde perguntas em português com fonte citada
@@ -16,9 +16,10 @@ flowchart LR
     BCB[Banco Central<br/>CDI] --> ING
     B3[B3<br/>COTAHIST] --> ING
     ING --> DB[(SQLite<br/>dados/analista.db)]
-    DB --> MCP[mcp_server/<br/>ferramentas e cálculos]
+    DB --> MCP[mcp_server/<br/>ferramentas, cálculos e defesas]
+    TXT[(textos dos<br/>fatos relevantes)] --> MCP
     MCP --> AG[agente/<br/>Claude Code headless + ferramentas]
-    AG --> AV[avaliacao/<br/>perguntas com gabarito]
+    AG --> AV[avaliacao/<br/>perguntas, ataques, custo]
 ```
 
 | Pasta | Papel | Marco |
@@ -27,6 +28,8 @@ flowchart LR
 | `mcp_server/` | cálculos determinísticos, funções das ferramentas e servidor MCP (somente leitura) | 2 (pronto) |
 | `agente/` | adaptador do Claude Code headless (`claude -p`), prompt, validação de fonte, orçamento da rodada, trace | 3 (pronto, rodada real feita) |
 | `avaliacao/` | 100 perguntas com gabarito por código, runner retomável e relatório; conjunto v2; conjunto de recuperação | 4 e 5 (pronto; marco 5 fechado) |
+
+Relatório do projeto: [docs/relatorio.md](docs/relatorio.md). Quatro respostas reais do agente: [docs/demo.md](docs/demo.md). Diário de cada marco, com o que deu errado: [docs/diario.md](docs/diario.md).
 
 Fontes, formatos e armadilhas de cada arquivo: [docs/fontes.md](docs/fontes.md).
 
@@ -77,7 +80,7 @@ Pré-requisitos: [uv](https://docs.astral.sh/uv/), Python 3.12+ e, para o agente
 ```bash
 git clone https://github.com/pablostefan/analista-cvm-b3 && cd analista-cvm-b3
 uv venv --python 3.13 && uv pip install -e '.[dev,mcp]'      # cerca de 1 s com cache do uv
-.venv/bin/pytest -q                                            # 168 passam, 1 é pulado sem o banco real
+.venv/bin/pytest -q                                            # todos passam (1 teste é pulado sem o banco real)
 .venv/bin/python -m ingestao.executar --limpo                  # baixa cerca de 270 MB; 26 s medidos; gera dados/analista.db (4,2 MB)
 env -u ANTHROPIC_API_KEY .venv/bin/python -m agente.perguntar "Qual a rentabilidade do fundo CNPJ 03.504.023/0001-21 entre 2026-02-02 e 2026-09-30?"
 ```

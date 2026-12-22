@@ -18,3 +18,6 @@ Status: aceita como hipótese de trabalho (medir no conjunto v2)
 
 ---
 **Adendo (2026-12-22).** As datas válidas mais próximas agora saem da ferramenta (erro de data inexistente e de período invertido), com teste. Na rodada `v2-adendo-0013` (3 datas inválidas e 9 controles claros) o agente acertou as 12, sem esclarecimento desnecessário, mas **não chamou ferramenta nas 3 de data inválida** e calculou as opções sozinho: o ponto 1 da decisão ("opções devolvidas pelas ferramentas") ainda não vale nesse caminho. Corrigir exigiria uma regra de prompt; decisão pendente.
+
+---
+**Segundo adendo (2026-12-22): regra 8 no prompt.** Na rodada anterior o agente acertava as datas inválidas sem chamar a ferramenta, calculando por conta própria. A regra 8 manda enviar a data ou o período inválido à ferramenta e só propor as datas que o erro dela sugerir. Medido de novo com o modelo fixo (`claude-opus-5-5`, rodada `v2-adendo-0013-o55`): **12/12 certas, e a ferramenta foi chamada nas 3 perguntas de data inválida** (antes: 0 de 3), sem esclarecimento desnecessário nos 9 controles. Amostra de 3 casos: o efeito está medido, mas não generaliza. O prompt com a regra 8 passa a ser o padrão; os resultados do v1 e do v2 (97/100 e 99/100) foram obtidos com o prompt anterior e constam como "prompt da baseline" (`--prompt-baseline`).
