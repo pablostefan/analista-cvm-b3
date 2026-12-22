@@ -24,12 +24,12 @@ _NUM = re.compile(r"\d+(?:[.,/]\d+)*")
 
 
 def chaves(citacao: str, pergunta: str) -> list[str]:
-    """Números/datas da citação que a pergunta não traz; sem nenhum, até 4 palavras longas (≥7 letras) que ela não traz."""
-    c, q = busca.normalizar(citacao), busca.normalizar(pergunta)
+    """Números/datas da citação que a pergunta não traz; sem nenhum, as 4 palavras mais longas (≥7 letras) que ela não traz."""
+    c, q = busca._sem_acento(citacao), busca._sem_acento(pergunta)
     nums = [n.rstrip(".,") for n in dict.fromkeys(_NUM.findall(c)) if n.rstrip(".,") not in q]
     if nums:
         return nums
-    return [p for p in dict.fromkeys(re.findall(r"[a-z]{7,}", c)) if p not in q][:4]
+    return sorted((p for p in dict.fromkeys(re.findall(r"[a-z]{7,}", c)) if p not in q), key=lambda p: (-len(p), p))[:4]
 
 
 def acertou_top3(corpus: dict[str, str], q: dict) -> bool:

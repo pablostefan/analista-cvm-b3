@@ -8,7 +8,7 @@ def test_chaves_sao_os_numeros_da_citacao_que_a_pergunta_nao_traz():
 
 def test_sem_numero_vira_palavras_longas_fora_da_pergunta():
     c = gerar_texto.chaves("Trimestralmente, esta projeção será atualizada conforme câmbio", "Com que frequência a projeção muda?")
-    assert c == ["trimestralmente", "atualizada"]
+    assert c == ["trimestralmente", "atualizada", "conforme"]
 
 
 def test_selecao_exclui_incompletas_e_e_deterministica(monkeypatch):
