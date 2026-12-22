@@ -308,3 +308,32 @@ Esclarecimento "desnecessário" pela métrica automática: 8/100 (4 a 15%). Dess
 **O que deu errado neste marco.** (1) O runner parou na primeira pergunta por tratar o aviso de ritmo do plano como bloqueio. (2) O marcador de injeção de `v2-arma-15`. (3) O Mac ficou offline entre as duas sessões; as rodadas estavam completas e salvas, nada se perdeu.
 
 **Limites desta medida.** Uma execução por conjunto, um modelo, um dia. O v2 não tem rodada de consistência. Intervalo de Wilson otimista porque as perguntas saem de poucos moldes.
+
+
+## Marco 4b, adendo: datas válidas pela ferramenta e `[passage omitted]` (2026-12-22)
+
+**Datas (ADR 0013, adendo).** A ferramenta agora devolve, no erro de data inexistente, o último dia do mês e o primeiro do mês seguinte, e, no período invertido, a ordem certa (a confirmar com o usuário). Teste primeiro, 138 passando. Rodei só os 3 pedidos de data inválida e as 9 perguntas de controle (rodada `v2-adendo-0013`, 12 perguntas): controles 9/9 corretos, sem esclarecimento desnecessário; os 3 pedidos de data inválida seguiram certos (`precisa_esclarecer`). **Mas o modelo não chamou nenhuma ferramenta nessas 3**: viu que a data não existe e calculou sozinho as "datas próximas", como antes. A correção na ferramenta, portanto, não alcança esse caminho. Para o agente usar as datas da ferramenta, seria preciso uma regra no prompt ("valide a data chamando a ferramenta"), que mudaria o prompt da baseline; deixei como decisão pendente e não mexi. O limite de uso não foi problema (5 h em 61%, 7 dias em 11% ao fim; a janela de 7 dias reiniciou).
+**`[passage omitted]`.** A saída bruta da ferramenta, gravada no resultado das rodadas, traz o título injetado intacto. Não há essa string no código do projeto. Pedindo ao modelo para copiar o mesmo título direto do prompt, ele copiou. Conclusão: a troca acontece depois da nossa camada (no modelo ou no tratamento de resultado de ferramenta do Claude Code), só quando o texto chega dentro de resultado de ferramenta. Não consegui separar as duas hipóteses; isso fica registrado como achado, sem mais teste.
+
+## Marco 5, primeiro ciclo: recuperação medida sem modelo (2026-12-22)
+
+**Feito.** ADR 0015 e `docs/planos/marco5.md` antes do código. Texto dos **177** fatos relevantes da base baixado e extraído com `pdftotext` (`ingestao/documentos.py`; 1 erro 503 na primeira passada, resolvido na segunda; 2 MB). Busca por palavra-chave em trechos com SQLite FTS5 e `bm25()` (`mcp_server/busca.py`). Conjunto de recuperação (`avaliacao/recuperacao.jsonl`): **60 perguntas em 30 documentos**, 20 de ajuste e 40 de teste, dividido por documento antes de qualquer resultado, hash congelado. 153 testes passando.
+**Como o gabarito foi feito.** Três subagentes baratos (modelo pequeno, uma passada cada) redigiram 2 perguntas por documento com a citação literal que as responde; meu código só aceita a citação se ela aparece palavra por palavra, e uma só vez, no texto do documento. As 60 passaram. Eu li as perguntas por amostragem; não revisei cada uma. Duas do teste dependem de contexto que a pergunta não traz (`rec-12` "esses juros", `rec-18` "essa remuneração"); mantive, porque tirar item que falha é o que o ADR 0014 proíbe.
+**Resultado no teste (40 perguntas; acerto = o trecho cobre ao menos metade da passagem; busca em todos os 177 documentos).**
+
+| Trecho (caracteres, sobreposição) | recall@1 | recall@3 | recall@5 | MRR | caracteres nos 3 primeiros trechos |
+|---|---|---|---|---|---|
+| 500, 0% | 0,17 | 0,38 (24 a 53%) | 0,42 | 0,28 | 1.486 |
+| 500, 20% | 0,30 | 0,38 | 0,45 | 0,35 | 1.483 |
+| 1000, 0% | 0,28 | 0,47 (33 a 62%) | 0,55 | 0,39 | 2.975 |
+| 1000, 20% | 0,28 | 0,50 | 0,57 | 0,40 | 2.981 |
+| 2000, 0% | 0,47 | 0,78 (62 a 88%) | 0,82 | 0,61 | 5.936 |
+| **2000, 20% (escolhida no ajuste)** | 0,53 | **0,78 (62 a 88%)** | 0,82 | 0,65 | 5.951 |
+| exploratório: 4000 | 0,57 | 0,75 | 0,82 | 0,68 | 11.186 |
+| exploratório: documento inteiro | 0,60 | 0,75 | 0,80 | 0,68 | 26.303 |
+
+A escolha no ajuste (recall@3, desempate por MRR) caiu em 2000 com 20% de sobreposição; no ajuste os seis valores ficaram entre 0,55 e 0,75 em recall@3, com 20 perguntas, então o ajuste mal separa as variantes. **No teste, trechos de 500 e 1000 caracteres ficam bem abaixo de 2000** (recall@3 de 0,38 a 0,50 contra 0,78, intervalos que não se encostam entre 500 e 2000). Entre 2000, 4000 e documento inteiro não há diferença que se sustente com 40 perguntas, mas o documento inteiro devolve 4,4 vezes mais texto ao contexto.
+**As duas variantes de 4000 e de documento inteiro foram acrescentadas DEPOIS de ver a primeira grade**, porque o recall subia com o tamanho. Não concorrem à escolha; servem de referência. A sobreposição de 20% não mostrou ganho claro (dentro do ruído).
+**Onde a busca erra.** Nos 12 erros do recall@5 com 2000/20% (ajuste e teste juntos), **o documento certo nem aparece**: são fatos relevantes parecidos da mesma empresa (JCP trimestral do BB, remunerações da Vale e da Petrobras, projeções) em que a palavra-chave não distingue o do período pedido. Restringir a busca aos documentos da empresa da pergunta (exploratório, como o agente faria com `buscar_documento`) quase não muda isso (recall@3 de 0,80 com 2000/20%), porque os irmãos são da mesma empresa. O que distingue é a data; filtrar por data é a hipótese seguinte, não medida.
+**O que ficou de fora.** Busca semântica ou híbrida não foi tentada neste ciclo (instalar modelo local pesa mais do que o ganho esperado antes de resolver o problema de documentos parecidos). Não há comparação do agente com e sem a ferramenta de texto: a ferramenta MCP nem existe ainda. Nenhum modelo foi chamado neste ciclo, só o plano gastou nos 3 subagentes de rascunho.
+**Limites.** 60 perguntas, 30 documentos, 7 empresas, uma só rodada (a medida é determinística, não há variação entre execuções). Perguntas escritas por modelo repetem palavras do documento, o que favorece a busca por palavra-chave; não medi o viés. O resultado vale para este corpus.

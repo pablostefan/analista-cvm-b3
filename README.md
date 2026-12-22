@@ -2,7 +2,7 @@
 
 Agente de IA que responde perguntas sobre fundos e companhias abertas brasileiras usando só dados públicos da CVM, da B3 e do Banco Central. Todo número é calculado por ferramenta e toda resposta cita a fonte.
 
-> **Status:** marcos 1 e 2 de 8 concluídos (dados e servidor MCP com 5 ferramentas). O agente ainda não existe: hoje o repositório entrega a ingestão, o banco local, os cálculos e as ferramentas. Veja o [diário](docs/diario.md).
+> **Status:** marcos 1 a 4 concluídos e primeiro ciclo do marco 5 (busca no texto dos fatos relevantes, medida sem modelo). A ferramenta de busca no texto ainda não está ligada ao agente. Veja o [diário](docs/diario.md).
 
 ## O que ele faz
 - Responde perguntas em português com fonte citada
@@ -26,7 +26,7 @@ flowchart LR
 | `ingestao/` | baixa os arquivos públicos, normaliza e carrega no SQLite, medindo cobertura e tempo | 1 (pronto) |
 | `mcp_server/` | cálculos determinísticos, funções das ferramentas e servidor MCP (somente leitura) | 2 (pronto) |
 | `agente/` | adaptador do Claude Code headless (`claude -p`), prompt, validação de fonte, orçamento da rodada, trace | 3 (pronto, rodada real feita) |
-| `avaliacao/` | 100 perguntas com gabarito por código, runner retomável e relatório | 4 (pronto) |
+| `avaliacao/` | 100 perguntas com gabarito por código, runner retomável e relatório; conjunto v2; conjunto de recuperação | 4 e 5 (pronto, 1º ciclo) |
 
 Fontes, formatos e armadilhas de cada arquivo: [docs/fontes.md](docs/fontes.md).
 
@@ -56,6 +56,9 @@ Por que o projeto é desenhado assim, com as fontes de cada decisão: [docs/fund
 | 4b. Esclarecimento | Conjunto v2 (100 perguntas novas, `claude-opus-5-5`) | 99/100 (95 a 100%); cálculo 32/32, consulta 14/14, várias ferramentas 12/12, texto 14/14 |
 | 4b. Esclarecimento | Esclarecimento desnecessário / correto (v2) | 0/88 (0 a 4%) / 12/12 (76 a 100%) |
 | 4b. Esclarecimento | O v2 separa? | **Não**: perto de 100% em cálculo e consulta. O marco 5 não começa antes de endurecê-lo |
+| 5. Busca no texto | Fatos relevantes com texto extraído / conjunto de recuperação | 177 de 177 / 60 perguntas em 30 documentos (20 ajuste, 40 teste), sem chamar o modelo |
+| 5. Busca no texto | Melhor trecho escolhido no ajuste (2000 caracteres, 20% de sobreposição), no teste | recall@3 78% (62 a 88%), recall@1 53%, MRR 0,65; trechos de 500 e 1000: recall@3 de 38% e 50% |
+| 5. Busca no texto | Onde erra | fatos relevantes parecidos da mesma empresa; palavra-chave não distingue o período. Busca semântica não tentada |
 | 7. Custo e latência | Tokens e tempo por pergunta (R$ não se aplica à assinatura) | 6,7 a 13,8 mil tokens, 4 a 7 s em média por tipo (medido no marco 4) |
 
 Como cada número foi medido, e o que deu errado no caminho: [docs/diario.md](docs/diario.md).
@@ -102,6 +105,13 @@ Avaliação (marco 4): conjunto de 100 perguntas em `avaliacao/perguntas.jsonl`.
 ```bash
 .venv/bin/python -m avaliacao.rodar --rodada minha-rodada
 .venv/bin/python -m avaliacao.relatorio minha-rodada
+```
+
+Texto dos fatos relevantes e medição da recuperação (marco 5; precisa de `pdftotext`, do pacote poppler):
+
+```bash
+.venv/bin/python -m ingestao.documentos
+.venv/bin/python -m avaliacao.medir_recuperacao
 ```
 
 Exemplo de consulta ao banco:

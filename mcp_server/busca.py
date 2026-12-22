@@ -62,13 +62,18 @@ class Indice:
             self.con.executemany("INSERT INTO trecho VALUES (?,?,?,?)", [(t[a:b], p, a, b) for a, b in fatiar(t, tamanho, sobreposicao)])
         self.n_trechos = self.con.execute("SELECT COUNT(*) FROM trecho").fetchone()[0]
 
-    def buscar(self, consulta: str, k: int = 5) -> list[dict]:
+    def buscar(self, consulta: str, k: int = 5, protocolos: set[str] | None = None) -> list[dict]:
+        """`protocolos` restringe a busca a esses documentos (filtro por empresa ou data, vindo dos metadados)."""
         termos = _termos(consulta)
-        if not termos:
+        if not termos or protocolos is not None and not protocolos:
             return []
         consulta_fts = " OR ".join(f'"{t}"' for t in termos)
-        linhas = self.con.execute("SELECT conteudo, protocolo, inicio, fim, bm25(trecho) FROM trecho WHERE trecho MATCH ? "
-                                  "ORDER BY bm25(trecho), protocolo, inicio LIMIT ?", (consulta_fts, k)).fetchall()
+        filtro, args = "", [consulta_fts]
+        if protocolos is not None:
+            filtro = f" AND protocolo IN ({','.join('?' * len(protocolos))})"
+            args += sorted(protocolos)
+        linhas = self.con.execute(f"SELECT conteudo, protocolo, inicio, fim, bm25(trecho) FROM trecho WHERE trecho MATCH ?{filtro} "
+                                  "ORDER BY bm25(trecho), protocolo, inicio LIMIT ?", (*args, k)).fetchall()
         return [{"texto": c, "protocolo": p, "inicio": i, "fim": f, "bm25": s} for c, p, i, f, s in linhas]
 
 

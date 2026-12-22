@@ -19,3 +19,6 @@ Status: aceita como hipótese de trabalho (a comparação em si é o resultado)
 **Alternativa descartada.** Comparar pela nota do agente: sem poder discriminativo (v2) e gasta o plano.
 **Limites já conhecidos.** Perguntas escritas por modelo tendem a repetir palavras do documento, o que favorece a busca por palavra-chave sobre a semântica. Por isso o gabarito pede paráfrase e eu confiro à mão. O corpus é pequeno (177 documentos curtos, de poucas empresas): o resultado vale para ele, não para fatos relevantes em geral.
 **Aberto.** Se a busca semântica local instala sem custo; se a diferença entre variantes passa do ruído (poucas perguntas, intervalos de Wilson largos).
+
+---
+**Adendo (2026-12-22, depois da primeira medição).** Duas variantes (4000 caracteres e documento inteiro) foram acrescentadas depois de ver a grade prevista, porque o recall subia com o tamanho; ficam marcadas como exploratórias e não concorrem à escolha. Também se mediu, como exploração, a busca restrita aos documentos da empresa. Resultados e limites no diário. A busca semântica local não foi tentada.

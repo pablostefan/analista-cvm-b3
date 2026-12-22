@@ -56,3 +56,9 @@ def test_acerto_exige_metade_da_passagem_no_mesmo_documento():
     assert busca.acerta({"protocolo": "D1", "inicio": 0, "fim": 160}, ouro)         # cobre 60%
     assert not busca.acerta({"protocolo": "D1", "inicio": 0, "fim": 140}, ouro)     # cobre 40%
     assert not busca.acerta({"protocolo": "D2", "inicio": 0, "fim": 300}, ouro)     # outro documento
+
+
+def test_filtro_por_documento_restringe_a_busca():
+    ix = busca.Indice(DOCS, tamanho=200, sobreposicao=0)
+    assert {r["protocolo"] for r in ix.buscar("aprovou", k=10, protocolos={"D2"})} == {"D2"}
+    assert ix.buscar("aprovou", k=10, protocolos=set()) == []
