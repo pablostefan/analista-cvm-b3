@@ -125,3 +125,7 @@ Ver [docs/diario.md](docs/diario.md).
 
 ## Aviso
 Projeto educacional. Não é recomendação de investimento.
+
+## Licença
+
+MIT, em [LICENSE](LICENSE). Projeto educacional: não é recomendação de investimento.
