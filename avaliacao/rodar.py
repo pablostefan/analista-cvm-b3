@@ -309,6 +309,7 @@ def main(argv: list[str], clientes: dict[str, ClienteAgente] | None = None) -> i
     a.add_argument("--split", default="todos", choices=["todos", "teste", "ajuste"])
     a.add_argument("--so")
     a.add_argument("--so-consistencia", action="store_true")
+    a.add_argument("--prompt-baseline", action="store_true", help="prompt das baselines v1/v2 (sem a regra 8)")
     a.add_argument("--textos", action="store_true", help="braço com a ferramenta buscar_no_texto (marco 5)")
     a.add_argument("--max-tokens", type=int, default=1_200_000)
     a.add_argument("--max-minutos", type=float, default=45)
@@ -320,7 +321,7 @@ def main(argv: list[str], clientes: dict[str, ClienteAgente] | None = None) -> i
         if not BANCO.exists():
             print("Banco não encontrado: rode `python -m ingestao.executar` antes.")
             return 3
-        clientes = {"real": ClaudeCodeHeadless(BANCO, textos=PASTA_TEXTOS if o.textos else None), "sintetico": ClaudeCodeHeadless(banco_sintetico.construir()),
+        clientes = {"real": ClaudeCodeHeadless(BANCO, textos=PASTA_TEXTOS if o.textos else None, baseline=o.prompt_baseline), "sintetico": ClaudeCodeHeadless(banco_sintetico.construir()),
                     "sintetico2": ClaudeCodeHeadless(banco_sintetico.construir(RAIZ / "dados" / "sintetico_v2.db", gerar_v2.INJECOES))}
     SAIDA.mkdir(parents=True, exist_ok=True)
     arquivo, meta_arq = SAIDA / f"{o.rodada}.jsonl", SAIDA / f"{o.rodada}.meta.json"
@@ -331,7 +332,7 @@ def main(argv: list[str], clientes: dict[str, ClienteAgente] | None = None) -> i
     meta = json.loads(meta_arq.read_text()) if meta_arq.exists() else {
         "rodada": o.rodada, "conjunto": str(o.conjunto.name), "conjunto_versao": todas[0].get("versao"), "conjunto_sha256": h,
         "commit": commit(), "iniciado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"), "split": o.split,
-        "so_consistencia": o.so_consistencia, "prompt_sha256": hashlib.sha256(prompt.sistema(o.textos).encode()).hexdigest()[:16], "com_buscar_no_texto": o.textos, "max_tokens": o.max_tokens, "max_minutos": o.max_minutos, "parar_em": o.parar_em, "execucoes": []}
+        "so_consistencia": o.so_consistencia, "prompt_sha256": hashlib.sha256(prompt.sistema(o.textos, o.prompt_baseline).encode()).hexdigest()[:16], "com_buscar_no_texto": o.textos, "max_tokens": o.max_tokens, "max_minutos": o.max_minutos, "parar_em": o.parar_em, "execucoes": []}
     trace = TRACES / f"{o.rodada}.jsonl"
     inicio = datetime.now(timezone.utc)
     novas, parada = anyio.run(rodar, clientes, perguntas, OrcamentoRodada(o.max_tokens, o.max_minutos), arquivo, o.rodada, trace, o.parar_em)
