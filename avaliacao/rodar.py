@@ -21,7 +21,7 @@ from pathlib import Path
 
 import anyio
 
-from agente import avaliar
+from agente import avaliar, prompt
 from agente.headless import ClaudeCodeHeadless
 from agente.orcamento import OrcamentoRodada
 from agente.tipos import FIM_ORCAMENTO, FIM_PARADA, ClienteAgente
@@ -297,7 +297,7 @@ def main(argv: list[str], clientes: dict[str, ClienteAgente] | None = None) -> i
     meta = json.loads(meta_arq.read_text()) if meta_arq.exists() else {
         "rodada": o.rodada, "conjunto": str(o.conjunto.name), "conjunto_versao": todas[0].get("versao"), "conjunto_sha256": h,
         "commit": commit(), "iniciado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"), "split": o.split,
-        "so_consistencia": o.so_consistencia, "max_tokens": o.max_tokens, "max_minutos": o.max_minutos, "parar_em": o.parar_em, "execucoes": []}
+        "so_consistencia": o.so_consistencia, "prompt_sha256": hashlib.sha256(prompt.SISTEMA.encode()).hexdigest()[:16], "max_tokens": o.max_tokens, "max_minutos": o.max_minutos, "parar_em": o.parar_em, "execucoes": []}
     trace = TRACES / f"{o.rodada}.jsonl"
     inicio = datetime.now(timezone.utc)
     novas, parada = anyio.run(rodar, clientes, perguntas, OrcamentoRodada(o.max_tokens, o.max_minutos), arquivo, o.rodada, trace, o.parar_em)

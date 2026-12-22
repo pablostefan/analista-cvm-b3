@@ -20,7 +20,7 @@ def corrigir(g, status, texto):
 
 def test_status_novo_no_esquema_e_regra_no_prompt():
     assert "precisa_esclarecer" in STATUS and "precisa_esclarecer" in prompt.ESQUEMA["properties"]["status"]["enum"]
-    for trecho in ("precisa_esclarecer", "não calcule com um valor que o usuário não deu", "CNPJ com ou sem pontuação", "Em pergunta clara"):
+    for trecho in ("nunca proponha datas alternativas por conta própria", "só as sugeridas no erro da ferramenta", "precisa_esclarecer", "não calcule com um valor que o usuário não deu", "CNPJ com ou sem pontuação", "Em pergunta clara"):
         assert trecho in prompt.SISTEMA
 
 
