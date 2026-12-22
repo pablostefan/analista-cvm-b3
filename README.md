@@ -63,6 +63,42 @@ Por que o projeto é desenhado assim, com as fontes de cada decisão: [docs/fund
 
 Como cada número foi medido, e o que deu errado no caminho: [docs/diario.md](docs/diario.md).
 
+## Como usar (testado em clone limpo em 2026-12-22)
+
+Pré-requisitos: [uv](https://docs.astral.sh/uv/), Python 3.12+ e, para o agente, o `claude` (Claude Code) instalado e **logado** com a assinatura (`claude auth login`). Sem chave de API.
+
+```bash
+git clone https://github.com/pablostefan/analista-cvm-b3 && cd analista-cvm-b3
+uv venv --python 3.13 && uv pip install -e '.[dev,mcp]'      # cerca de 1 s com cache do uv
+.venv/bin/pytest -q                                            # 168 passam, 1 é pulado sem o banco real
+.venv/bin/python -m ingestao.executar --limpo                  # baixa cerca de 270 MB; 26 s medidos; gera dados/analista.db (4,2 MB)
+env -u ANTHROPIC_API_KEY .venv/bin/python -m agente.perguntar "Qual a rentabilidade do fundo CNPJ 03.504.023/0001-21 entre 2026-02-02 e 2026-09-30?"
+```
+
+Resposta real obtida: "O fundo BB TOP PRINCIPAL RENDA FIXA REFERENCIADO DI LONGO PRAZO FIF (CNPJ 03.504.023/0001-21) rendeu 9,217% entre 2026-02-02 e 2026-09-30. A cota passou de 19,858620941 para 21,688988694, e as datas efetivas são iguais às solicitadas." (3 turnos, cerca de 7,9 mil tokens, 3,7 s). Sem `--model`, o `claude` usa o modelo padrão da sua versão; as avaliações deste repositório fixam `claude-opus-5-5`.
+
+**Servidor MCP no Claude Code** (testado: uma chamada de `buscar_fundo` pelo `claude -p`):
+
+```bash
+claude mcp add --scope project analista -- "$PWD/.venv/bin/python" -m mcp_server.servidor
+```
+
+Cria um `.mcp.json` na pasta; na primeira vez o `claude` interativo pede aprovação do servidor. Para valer em qualquer pasta, troque `--scope project` por `--scope user`. O servidor lê `dados/analista.db` (ou o arquivo de `ANALISTA_DB`).
+
+**Servidor MCP no Claude Desktop** (**não testado**): em `claude_desktop_config.json`, com caminhos seus no lugar dos de exemplo:
+
+```json
+{
+  "mcpServers": {
+    "analista": {
+      "command": "/CAMINHO/DO/REPO/.venv/bin/python",
+      "args": ["-m", "mcp_server.servidor"],
+      "env": {"ANALISTA_DB": "/CAMINHO/DO/REPO/dados/analista.db"}
+    }
+  }
+}
+```
+
 ## Como rodar
 
 Requer [uv](https://docs.astral.sh/uv/) e Python 3.12 ou mais novo. Não usa chave de API. O agente (marco 3) roda pelo Claude Code em modo headless e precisa do `claude` instalado e **logado** com a assinatura (`claude auth login`); os testes não precisam, rodam com cliente falso.
