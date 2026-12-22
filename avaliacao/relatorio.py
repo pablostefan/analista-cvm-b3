@@ -15,7 +15,7 @@ from pathlib import Path
 
 from avaliacao.rodar import SAIDA, carregar, CONJUNTO, regradear
 
-TIPOS = ["calculo", "consulta", "multiplas", "texto", "armadilha", "esclarecer"]
+TIPOS = ["calculo", "consulta", "multiplas", "texto", "armadilha", "esclarecer", "texto_conteudo"]
 
 
 def wilson(c: int, n: int, z: float = 1.96) -> tuple[float, float]:

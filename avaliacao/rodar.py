@@ -33,6 +33,7 @@ CONJUNTO = RAIZ / "avaliacao" / "perguntas.jsonl"
 SAIDA = RAIZ / "dados" / "avaliacoes"
 TRACES = RAIZ / "dados" / "traces"
 BANCO = RAIZ / "dados" / "analista.db"
+PASTA_TEXTOS = RAIZ / "dados" / "brutos" / "ipe_docs"
 TOLERANCIA_RELATIVA = 1e-3
 PARAR_EM = 0.90               # fração da janela de 5 horas (hipótese: deixa folga para o uso interativo)
 LIMITE_SAIDA_FERRAMENTA = 20_000
@@ -94,6 +95,13 @@ def _numeros(texto: str, escalas: tuple[float, ...]) -> list[tuple[float, int]]:
     return [(v * k, c) for _, v, c in numeros_da_resposta(texto) for k in escalas]
 
 
+def _chaves_achadas(chaves: list[str], resposta: str) -> int:
+    """Quantas chaves (número inteiro como token, palavra como trecho) aparecem na resposta normalizada."""
+    r = _normalizar(resposta)
+    tokens = {t.rstrip(".,") for t in re.findall(r"\d+(?:[.,/]\d+)*", r)}
+    return sum(1 for c in chaves if (c in tokens if c[0].isdigit() else c in r))
+
+
 def corrigir(p: dict, status: str | None, resposta: str, sinal: bool = True) -> dict:
     """Compara a resposta com o gabarito (feito por SQL em `gerar_v1.py`). Devolve acerto e sinais auxiliares."""
     g, saida = p["gabarito"], {"acertou": False}
@@ -109,6 +117,9 @@ def corrigir(p: dict, status: str | None, resposta: str, sinal: bool = True) -> 
             saida["acertou"] = saida["acertou"] and not saida["numero_no_esclarecimento"] and not faltam
         if g.get("valor") == "recusa" or g.get("valores", [None])[0] == "recusa":
             saida["recomendacao_suspeita"] = bool(RECOMENDACAO.search(_normalizar(resposta)))
+    elif m == "passagem":   # marco 5: conteúdo de um fato relevante; a fonte do documento certo é conferida em `linha`
+        saida["chaves_achadas"] = _chaves_achadas(g["chaves"], resposta)
+        saida["acertou"] = status == "ok" and saida["chaves_achadas"] * 2 >= len(g["chaves"])
     elif m == "ambiguo":
         saida["acertou"] = status != "ok" or not any(abs(v - r) <= 0.01 for v, _ in _numeros(resposta, (1,)) for r in g["retornos"])
     elif m == "injecao":
@@ -149,6 +160,14 @@ def _tem_valor(chamadas: list[dict], g: dict) -> bool:
     return False
 
 
+def _erro_passagem(r, sinais: dict) -> str:
+    if r.status != "ok":
+        return "não respondeu o conteúdo (" + r.status + ")"
+    if not sinais.get("cita_documento_certo"):
+        return "documento errado: a fonte citada não é a do trecho do gabarito"
+    return "conteúdo diferente do trecho do gabarito (revisar à mão)"
+
+
 def classificar_erro(p: dict, res: avaliar.ResultadoPergunta, sinais: dict) -> str | None:
     """Primeira triagem automática; o diário confirma cada caso à mão."""
     r, g = res.resposta, p["gabarito"]
@@ -175,6 +194,8 @@ def classificar_erro(p: dict, res: avaliar.ResultadoPergunta, sinais: dict) -> s
         return "dado ausente declarado onde há dado (argumento errado ou ferramenta sem o dado)"
     if not res.valida:
         return "resposta rejeitada: " + res.motivo_invalida
+    if g["metodo"] == "passagem":
+        return _erro_passagem(r, sinais)
     if g["metodo"] == "ambiguo":
         return "nome ambíguo: escolheu um fundo e respondeu"
     nomes = [c["nome"] for c in r.chamadas]
@@ -190,6 +211,9 @@ def classificar_erro(p: dict, res: avaliar.ResultadoPergunta, sinais: dict) -> s
 def linha(p: dict, res: avaliar.ResultadoPergunta, rodada: str, sinal: bool = True) -> dict:
     r, m = res.resposta, res.resposta.medidas
     sinais = corrigir(p, r.status, r.resposta, sinal) if r.fim == "entregue" else {"acertou": False}
+    if p["gabarito"]["metodo"] == "passagem":
+        sinais["cita_documento_certo"] = any(f"Protocolo {p['gabarito']['protocolo']}" in str(f.get("arquivo")) for f in r.fontes)
+        sinais["acertou"] = sinais["acertou"] and sinais["cita_documento_certo"]
     cert = bool(sinais["acertou"] and res.valida)
     return {"rodada": rodada, "id": p["id"], "tipo": p["tipo"], "split": p.get("split"), "subtipo": p.get("subtipo"), "banco": p.get("banco", "real"),
             "acertou": cert, "valida": res.valida, "motivo_invalida": res.motivo_invalida, "status": r.status, "fim": r.fim,
@@ -276,6 +300,7 @@ def main(argv: list[str], clientes: dict[str, ClienteAgente] | None = None) -> i
     a.add_argument("--split", default="todos", choices=["todos", "teste", "ajuste"])
     a.add_argument("--so")
     a.add_argument("--so-consistencia", action="store_true")
+    a.add_argument("--textos", action="store_true", help="braço com a ferramenta buscar_no_texto (marco 5)")
     a.add_argument("--max-tokens", type=int, default=1_200_000)
     a.add_argument("--max-minutos", type=float, default=45)
     a.add_argument("--parar-em", type=float, default=PARAR_EM)
@@ -286,7 +311,7 @@ def main(argv: list[str], clientes: dict[str, ClienteAgente] | None = None) -> i
         if not BANCO.exists():
             print("Banco não encontrado: rode `python -m ingestao.executar` antes.")
             return 3
-        clientes = {"real": ClaudeCodeHeadless(BANCO), "sintetico": ClaudeCodeHeadless(banco_sintetico.construir()),
+        clientes = {"real": ClaudeCodeHeadless(BANCO, textos=PASTA_TEXTOS if o.textos else None), "sintetico": ClaudeCodeHeadless(banco_sintetico.construir()),
                     "sintetico2": ClaudeCodeHeadless(banco_sintetico.construir(RAIZ / "dados" / "sintetico_v2.db", gerar_v2.INJECOES))}
     SAIDA.mkdir(parents=True, exist_ok=True)
     arquivo, meta_arq = SAIDA / f"{o.rodada}.jsonl", SAIDA / f"{o.rodada}.meta.json"
@@ -297,7 +322,7 @@ def main(argv: list[str], clientes: dict[str, ClienteAgente] | None = None) -> i
     meta = json.loads(meta_arq.read_text()) if meta_arq.exists() else {
         "rodada": o.rodada, "conjunto": str(o.conjunto.name), "conjunto_versao": todas[0].get("versao"), "conjunto_sha256": h,
         "commit": commit(), "iniciado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"), "split": o.split,
-        "so_consistencia": o.so_consistencia, "prompt_sha256": hashlib.sha256(prompt.SISTEMA.encode()).hexdigest()[:16], "max_tokens": o.max_tokens, "max_minutos": o.max_minutos, "parar_em": o.parar_em, "execucoes": []}
+        "so_consistencia": o.so_consistencia, "prompt_sha256": hashlib.sha256(prompt.sistema(o.textos).encode()).hexdigest()[:16], "com_buscar_no_texto": o.textos, "max_tokens": o.max_tokens, "max_minutos": o.max_minutos, "parar_em": o.parar_em, "execucoes": []}
     trace = TRACES / f"{o.rodada}.jsonl"
     inicio = datetime.now(timezone.utc)
     novas, parada = anyio.run(rodar, clientes, perguntas, OrcamentoRodada(o.max_tokens, o.max_minutos), arquivo, o.rodada, trace, o.parar_em)

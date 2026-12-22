@@ -191,3 +191,16 @@ def test_aviso_de_limite_nao_para_a_rodada_abaixo_dos_cortes():
     assert not rodar._acima(aviso, 0.90)
     assert rodar._acima({**aviso, "cinco_horas": 0.91}, 0.90) and rodar._acima({**aviso, "sete_dias": 0.97}, 0.90)
     assert rodar._acima({**aviso, "status": "rejected"}, 0.90)
+
+
+def test_gabarito_passagem_pede_metade_das_chaves_como_token_e_o_documento_certo():
+    g = {"metodo": "passagem", "protocolo": "P9", "chaves": ["400.396.500,00", "12/02/2026", "1", "desconto"]}
+    p = P(g, tipo="texto_conteudo")
+    assert rodar.corrigir(p, "ok", "Aprovou R$ 400.396.500,00 em 12/02/2026.")["acertou"]
+    assert not rodar.corrigir(p, "ok", "Foram 11 parcelas.")["acertou"]                 # '1' não casa dentro de '11'
+    assert not rodar.corrigir(p, "sem_dado", "R$ 400.396.500,00 em 12/02/2026")["acertou"]
+    fonte = {"dataset": "d", "arquivo": "Protocolo P9", "data_referencia": None}
+    for arquivo, esperado in (("Protocolo P9", True), ("Protocolo OUTRO", False)):
+        f = {**fonte, "arquivo": arquivo}
+        res = avaliar_res(entregue("ok", "Aprovou R$ 400.396.500,00 em 12/02/2026.", [f], [chamada_ok("buscar_no_texto", {}, {"fonte": [f]})]))
+        assert rodar.linha(p, res, "r")["acertou"] is esperado
