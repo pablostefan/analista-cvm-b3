@@ -1,0 +1,31 @@
+{
+  "modulos": {
+    "ingestao": {
+      "pasta": "ingestao",
+      "esconde": "formato das fontes públicas e esquema do banco",
+      "pode_usar": []
+    },
+    "mcp_server": {
+      "pasta": "mcp_server",
+      "esconde": "cálculos, busca e ferramentas oferecidas ao agente",
+      "pode_usar": ["ingestao"]
+    },
+    "agente": {
+      "pasta": "agente",
+      "esconde": "prompt, modelo, orçamento e canal da conversa",
+      "pode_usar": []
+    },
+    "avaliacao": {
+      "pasta": "avaliacao",
+      "esconde": "casos, gabaritos e métricas",
+      "pode_usar": ["agente", "ingestao", "mcp_server"]
+    }
+  },
+  "excecoes": [
+    {
+      "de": "ingestao/executar.py",
+      "para": "mcp_server/calculos.py",
+      "motivo": "A medição do marco 1 usa os mesmos cálculos que o agente."
+    }
+  ]
+}
