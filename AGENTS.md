@@ -20,6 +20,7 @@ Projeto de portfólio: agente analista de fundos e ações brasileiros com dados
 ## Comandos
 - Ambiente: `uv venv --python 3.13 && uv pip install -e '.[dev,mcp]'`
 - Testes: `.venv/bin/pytest -q` (com cobertura: `--cov=ingestao --cov=mcp_server`; o teste de ponta a ponta usa o banco real e é pulado se ele não existir)
+- Lint (o mesmo da CI): `uvx ruff@0.17.8 check --select E9,F63,F7,F82 .`
 - Ingestão completa: `.venv/bin/python -m ingestao.executar --limpo` (mede e grava `dados/medicao_marco1.json`)
 
 ## Onde está cada coisa
